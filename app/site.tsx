@@ -41,7 +41,10 @@ const framework=[
 // The header leaves on scroll down (past 140px) and is back on any scroll up; the menu, keyboard focus and reduced motion keep it there.
 function Header({page}:{page:Page}){const [open,setOpen]=useState(false);const head=useRef<HTMLElement>(null);
 useEffect(()=>{const el=head.current;if(!STD.navHide||!el)return;const still=matchMedia('(prefers-reduced-motion: reduce)').matches;let last=scrollY,raf=0;
-const update=()=>{raf=0;const y=scrollY;el.toggleAttribute('data-solid',y>140);if(y<=140||y<last-4||el.hasAttribute('data-menu'))el.removeAttribute('data-away');else if(y>last+4&&!still)el.setAttribute('data-away','');last=y;};
+const update=()=>{raf=0;const y=scrollY;el.toggleAttribute('data-solid',y>140);
+const b=el.querySelector('.logo')!.getBoundingClientRect(),by=b.top-el.getBoundingClientRect().top+b.height/2,bx=b.left+b.width/2;
+el.toggleAttribute('data-light',[...document.querySelectorAll('.hz,.contact aside')].some(d=>{const r=d.getBoundingClientRect();return r.top<=by&&r.bottom>by&&r.left<=bx&&r.right>bx;}));
+if(y<=140||y<last-4||el.hasAttribute('data-menu'))el.removeAttribute('data-away');else if(y>last+4&&!still)el.setAttribute('data-away','');last=y;};
 const onScroll=()=>{if(!raf)raf=requestAnimationFrame(update);},onFocus=()=>el.removeAttribute('data-away');
 addEventListener('scroll',onScroll,{passive:true});el.addEventListener('focusin',onFocus);update();return()=>{cancelAnimationFrame(raf);removeEventListener('scroll',onScroll);el.removeEventListener('focusin',onFocus);};},[]);
 useEffect(()=>{if(!open)return;const esc=(e:KeyboardEvent)=>{if(e.key==='Escape')setOpen(false);};addEventListener('keydown',esc);return()=>removeEventListener('keydown',esc);},[open]);
