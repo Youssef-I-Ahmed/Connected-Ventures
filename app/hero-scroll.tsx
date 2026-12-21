@@ -1,0 +1,220 @@
+'use client';
+
+import Link from 'next/link';
+import {useEffect, useRef} from 'react';
+import {landscapeScene, portraitScene, PORTRAIT} from './hero-assembly-art';
+import './hero-scroll.css';
+
+const FRAME_COUNT = 144;
+const MAX_CANVAS_PIXELS = 5_000_000;
+// [Start of the word's motion, how far it settles ahead of the last panel].
+const HEADLINE_TIMING = [[.43, .07], [.55, .035], [.50, 0]] as const;
+const clamp = (value: number) => Math.min(1, Math.max(0, value));
+const smoothstep = (t: number) => t * t * (3 - 2 * t);
+
+function loadImage(src: string) {
+  const image = new Image();
+  image.src = src;
+  return image.decode().then(() => image);
+}
+
+function cutPanel(photo: HTMLImageElement, piece: typeof landscapeScene.pieces[number]) {
+  const outline = new Path2D(piece.path);
+  // The paths contain only absolute coordinates. Counting Bézier control points
+  // as well as endpoints gives a conservative crop without flattening the curves.
+  const numbers = piece.path.match(/-?\d+(?:\.\d+)?(?:e[+-]?\d+)?/gi)!.map(Number);
+  const xs = numbers.filter((_, i) => i % 2 === 0);
+  const ys = numbers.filter((_, i) => i % 2 === 1);
+  const x = Math.floor(Math.min(...xs)) - 1;
+  const y = Math.floor(Math.min(...ys)) - 1;
+  const image = document.createElement('canvas');
+  image.width = Math.ceil(Math.max(...xs)) - x + 1;
+  image.height = Math.ceil(Math.max(...ys)) - y + 1;
+  const ctx = image.getContext('2d')!;
+  ctx.translate(-x, -y);
+  ctx.clip(outline);
+  ctx.drawImage(photo, x, y, image.width, image.height, x, y, image.width, image.height);
+  return {...piece, outline, image, x, y};
+}
+
+function maskBackplate(plate: HTMLImageElement, [x, y]: readonly [number, number], panels: ReturnType<typeof cutPanel>[]) {
+  const layer = document.createElement('canvas');
+  layer.width = plate.naturalWidth;
+  layer.height = plate.naturalHeight;
+  const ctx = layer.getContext('2d')!;
+  const facade = new Path2D();
+  panels.forEach(panel => facade.addPath(panel.outline));
+
+  // Hidden areas need a fill once the cladding moves. The windows, landscaping,
+  // and sky beside the cladding must always come from the registered photo.
+  ctx.translate(-x, -y);
+  ctx.clip(facade);
+  ctx.drawImage(plate, x, y);
+  return layer;
+}
+
+export function HeroScroll() {
+  const root = useRef<HTMLElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const cue = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const section = root.current, sceneElement = stage.current, surface = canvas.current;
+    if (!section || !sceneElement || !surface) return;
+
+    const compact = matchMedia(PORTRAIT);
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    // Keep the bookmarked building-only version available for review.
+    const titlePieces = new URLSearchParams(window.location.search).get('v') === '2'
+      ? [] : Array.from(section.querySelectorAll<HTMLElement>('.hs-title-piece'));
+    const ctx = surface.getContext('2d', {alpha: false});
+    if (!ctx) return;
+
+    let resetScene = () => {};
+    let revision = 0;
+
+    async function prepare() {
+      resetScene();
+      const request = ++revision;
+      if (reduced.matches) return;
+      const isPortrait = compact.matches;
+      const scene = isPortrait ? portraitScene : landscapeScene;
+
+      let photo: HTMLImageElement, plate: HTMLImageElement;
+      try {
+        [photo, plate] = await Promise.all([loadImage(scene.photo), loadImage(scene.plate)]);
+      } catch {
+        return; // The static photo remains available if the animation assets fail.
+      }
+      if (request !== revision) return;
+
+      const panels = scene.pieces.map(piece => cutPanel(photo, piece));
+      const backdrop = maskBackplate(plate, scene.plateOrigin, panels);
+      const assembledAt = Math.max(...panels.map(panel => panel.pose[4]));
+      let frame = -1, raf = 0;
+      let active = false;
+
+      const draw = () => {
+        raf = 0;
+        const bounds = section!.getBoundingClientRect();
+        if (!active) {
+          // Image loading can finish after a visitor has already reached Services.
+          if (bounds.bottom <= 0 || bounds.top >= innerHeight) return;
+          section!.classList.add('has-assembly');
+          if (titlePieces.length) section!.classList.add('has-title-assembly');
+          active = true;
+        }
+
+        const stageWidth = sceneElement!.clientWidth;
+        const stageHeight = sceneElement!.clientHeight;
+        if (!stageWidth || !stageHeight) return;
+        const ratio = Math.min(devicePixelRatio || 1, Math.sqrt(MAX_CANVAS_PIXELS / (stageWidth * stageHeight)));
+        const width = Math.round(stageWidth * ratio), height = Math.round(stageHeight * ratio);
+        const travel = Math.max(1, section!.offsetHeight - stageHeight);
+        const progress = clamp(-bounds.top / travel);
+        const next = Math.round(progress * (FRAME_COUNT - 1));
+        if (next === frame && surface!.width === width && surface!.height === height) return;
+        if (surface!.width !== width) surface!.width = width;
+        if (surface!.height !== height) surface!.height = height;
+        frame = next;
+
+        const t = frame / (FRAME_COUNT - 1);
+        const scale = Math.max(width / scene.width, height / scene.height);
+        const left = (width - scene.width * scale) * (isPortrait ? .5 : .56);
+        const top = (height - scene.height * scale) / 2;
+        ctx!.setTransform(scale, 0, 0, scale, left, top);
+        ctx!.imageSmoothingQuality = 'high';
+        ctx!.drawImage(photo, 0, 0);
+
+        if (t < assembledAt) {
+          ctx!.drawImage(backdrop, scene.plateOrigin[0], scene.plateOrigin[1]);
+
+          const positions = panels.map(panel => {
+            const [x, y, angle, start, finish] = panel.pose;
+            const progress = clamp((t - start) / (finish - start));
+            const loose = 1 - smoothstep(progress);
+            return {panel, loose, x, y, angle};
+          });
+          positions.sort((a, b) => a.loose - b.loose);
+          for (const {panel, loose, x, y, angle} of positions) {
+            const [cx, cy] = panel.pivot;
+            const lift = loose * (isPortrait ? 4 : 8);
+            ctx!.save();
+            ctx!.translate(cx + x * loose, cy + y * loose);
+            ctx!.rotate(angle * loose * Math.PI / 180);
+            ctx!.translate(-cx, -cy);
+            if (lift > .15) {
+              // The bronze edge is drawn behind the photo and disappears on contact.
+              ctx!.translate(lift * .33, lift);
+              ctx!.fillStyle = 'rgba(46, 33, 27, .9)';
+              ctx!.shadowColor = 'rgba(28, 22, 19, .28)';
+              ctx!.shadowBlur = lift * scale;
+              ctx!.shadowOffsetY = lift * scale * .75;
+              ctx!.fill(panel.outline);
+              ctx!.shadowColor = 'transparent';
+              ctx!.translate(-lift * .33, -lift);
+            }
+            ctx!.drawImage(panel.image, panel.x, panel.y);
+            ctx!.restore();
+          }
+        }
+
+        titlePieces.forEach((word, index) => {
+          const [start, lead] = HEADLINE_TIMING[index];
+          const progress = clamp((t - start) / (assembledAt - lead - start));
+          word.style.setProperty('--word-loose', String(1 - smoothstep(progress)));
+        });
+        cue.current?.style.setProperty('--assembly-progress', String(t));
+        section!.classList.toggle('assembly-complete', t >= assembledAt);
+        section!.classList.add('assembly-ready');
+      };
+
+      const schedule = () => { if (!raf) raf = requestAnimationFrame(draw); };
+      const observer = new ResizeObserver(schedule);
+      observer.observe(sceneElement!);
+      window.addEventListener('scroll', schedule, {passive: true});
+      window.addEventListener('resize', schedule, {passive: true});
+      schedule();
+      resetScene = () => {
+        observer.disconnect();
+        window.removeEventListener('scroll', schedule);
+        window.removeEventListener('resize', schedule);
+        cancelAnimationFrame(raf);
+        section!.classList.remove('has-assembly', 'has-title-assembly', 'assembly-ready', 'assembly-complete');
+        titlePieces.forEach(word => word.style.removeProperty('--word-loose'));
+      };
+    }
+
+    compact.addEventListener('change', prepare);
+    reduced.addEventListener('change', prepare);
+    void prepare();
+    return () => {
+      revision++;
+      resetScene();
+      compact.removeEventListener('change', prepare);
+      reduced.removeEventListener('change', prepare);
+    };
+  }, []);
+
+  return (
+    <section ref={root} className="hero-scroll">
+      <div ref={stage} className="hero hs-stage">
+        <canvas ref={canvas} className="hs-canvas" aria-hidden="true" />
+        <div className="hero-copy hs-copy">
+          <h1>
+            <span className="hs-title-piece">CONNECTIONS</span><br />
+            <span className="hs-title-piece">THAT</span>{' '}
+            <span className="hs-title-piece">EMPOWER.</span>
+          </h1>
+          <p>CONNECTING THE PIECES OF SUCCESS!</p>
+          <Link className="pill" href="/contact">Get Started</Link>
+        </div>
+        <div ref={cue} className="hs-cue">
+          <span>Scroll to assemble</span>
+          <span className="hs-progress" aria-hidden="true" />
+        </div>
+      </div>
+    </section>
+  );
+}
