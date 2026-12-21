@@ -1,0 +1,52 @@
+/* ================= The shared site standard (switches: app/standard.ts) =================
+   --hu: header units of the 1280 frame, --hm: units of a 390 wide phone. The .site prefix keeps these above the page rules. */
+
+/* ---------- Header sizes ---------- */
+.site .header.std-size{--hu:min(100vw / 1280,max(.9px,min(1.2px,100vh / 812)));--hm:calc(100vw / 390);padding:calc(36 * var(--hu)) 0;min-height:0;gap:0;z-index:50}
+.site .header.std-size>a{left:calc(30 * var(--hu));top:calc(40 * var(--hu))}
+.site .header.std-size .logo{width:calc(77 * var(--hu))}
+.site .header.std-size nav{width:auto;height:calc(47 * var(--hu));padding:0 calc(40 * var(--hu));gap:calc(40 * var(--hu));justify-content:center;border-radius:calc(40 * var(--hu));font-size:calc(12 * var(--hu));line-height:calc(15 * var(--hu));text-transform:uppercase}
+@media(any-pointer:coarse){.site .header.std-size{--hu:min(100vw / 1280,max(.9px,min(1.2px,100lvh / 812)))}}
+
+/* ---------- Active tab: a soft pill behind the word, 33 high with 14 each side; hover scales ---------- */
+.site .header.std-tab nav a{position:relative;isolation:isolate;transition:scale .3s cubic-bezier(.34,1.56,.64,1)}
+.site .header.std-tab nav :is(a:hover,a[aria-current=page]){color:inherit;text-decoration:none}
+.site .header.std-tab nav a:hover{scale:1.1}
+.site .header.std-tab nav a[aria-current=page]::before{content:"";position:absolute;z-index:-1;inset:calc(-9 * var(--hu)) calc(-14 * var(--hu));border-radius:999px;background:rgb(51 32 26/.16)}
+.site.page-about .header.std-tab:not([data-solid]) nav a[aria-current=page]::before{background:rgb(235 230 225/.2)} /* over the dark story */
+
+/* ---------- The header stays with you: gone on the way down, back on the way up, logo and nav together ---------- */
+.site .header.std-hide{position:fixed;pointer-events:none;transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.site .header.std-hide>*{pointer-events:auto}
+.site .header.std-hide[data-away]{transform:translateY(-105%)}
+/* back in the middle of a page, both take a paper backdrop so they read over any section */
+.site .header.std-hide nav{transition:background-color .35s,color .35s}
+.site .header.std-hide>a{isolation:isolate}
+.site .header.std-hide>a::before{content:"";position:absolute;z-index:-1;inset:calc(-4.8 * var(--hu)) calc(-14 * var(--hu));border-radius:999px;background:rgb(245 241 237/.94);box-shadow:0 4px 12px #33201a15;opacity:0;transition:opacity .35s}
+.site .header.std-hide[data-solid]>a::before{opacity:1}
+.site .header.std-hide .logo{transition:filter .35s}
+.site .header.std-hide[data-solid] .logo{filter:none}
+@media(min-width:768px){.site .header.std-hide[data-solid] nav{background:rgb(245 241 237/.94);border-color:#f6f2ee70;color:#15100e;box-shadow:0 4px 12px #33201a15}}
+
+/* ---------- Phones: header 88 high, logo 64, round burger, menu over the whole screen ---------- */
+@media(max-width:767px){
+.site .header.std-menu{display:flex;justify-content:space-between;align-items:center;height:calc(88 * var(--hm));padding:0 calc(20 * var(--hm))}
+.site .header.std-menu>a{position:relative;left:auto;top:auto;z-index:2}
+.site .header.std-menu>a::before{inset:calc(-6 * var(--hm)) calc(-12 * var(--hm))}
+.site .header.std-menu .logo{width:calc(64 * var(--hm))}
+.site .header.std-menu .menu{position:relative;z-index:2;display:grid;place-content:center;gap:calc(5 * var(--hm));width:calc(44 * var(--hm));height:calc(44 * var(--hm));padding:0;border:1px solid #f6f2ee70;border-radius:50%;background:rgb(245 241 237/.8);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.site .header.std-menu .menu span{display:block;width:calc(20 * var(--hm));height:2px;border-radius:2px;background:var(--brown);transition:transform .3s,opacity .3s}
+.site .header.std-menu[data-menu] .menu span:nth-child(1){transform:translateY(calc(5 * var(--hm) + 2px)) rotate(45deg)}
+.site .header.std-menu[data-menu] .menu span:nth-child(2){opacity:0}
+.site .header.std-menu[data-menu] .menu span:nth-child(3){transform:translateY(calc(-5 * var(--hm) - 2px)) rotate(-45deg)}
+.site .header.std-menu nav{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;position:absolute;z-index:1;top:0;left:0;right:0;width:auto;height:100vh;height:100dvh;padding:calc(110 * var(--hm)) calc(28 * var(--hm)) calc(40 * var(--hm));overflow-y:auto;overscroll-behavior:contain;background:var(--paper);color:var(--ink);border:0;border-radius:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;opacity:0;visibility:hidden;transition:opacity .35s,visibility .35s}
+.site .header.std-menu nav.open{opacity:1;visibility:visible;background:var(--paper);color:var(--ink)}
+.site .header.std-menu nav a{flex:none;padding:calc(14 * var(--hm)) 0;border-bottom:1px solid rgb(51 32 26/.18);font-size:calc(22 * var(--hm));font-weight:700;line-height:1.21;letter-spacing:-.02em;text-transform:uppercase;scale:none!important;opacity:0;translate:0 calc(12 * var(--hm));transition:opacity .4s,translate .4s;transition-delay:calc(var(--i,0) * 45ms)}
+.site .header.std-menu nav.open a{opacity:1;translate:0 0}
+.site .header.std-menu nav a[aria-current=page]{color:#a07a5c;text-decoration:none}
+.site .header.std-menu nav a[aria-current=page]::before{content:none}
+.site .header.std-menu[data-menu] .logo{filter:none}
+.site .header.std-menu[data-menu]>a::before{opacity:0}
+html:has(.std-menu[data-menu]){overflow:hidden}
+}
+@media(prefers-reduced-motion:reduce){.site .header.std-hide,.site .header.std-menu nav,.site .header.std-menu nav a{transition:none!important}}
