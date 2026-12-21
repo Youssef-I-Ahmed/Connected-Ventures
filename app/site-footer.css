@@ -1,0 +1,82 @@
+/* Sizes come from SITE-STANDARDS.md: every number is multiplied by its unit. */
+:root{
+  --ft:min(1px,calc(100vw / 1280));
+  --fu:max(calc(100vw / 1280 * .8),min(calc(100vw / 1280),calc(100svh / 814)));
+  --fm:min(calc(100vw / 375),1.6px);
+}
+.site{--page-bg:var(--paper)}
+.page-services,.page-why-us,.page-careers{--page-bg:var(--taupe)}
+
+.ft{--bg:#d7d3cf;position:relative;background:var(--bg);color:var(--brown);font-family:var(--font-footer),Inter,sans-serif;overflow:clip}
+.ft h2,.ft h3,.ft p,.ft ul{margin:0;padding:0;list-style:none}
+.ft-top{width:calc(1177*var(--ft));margin:0 auto;padding:calc(55*var(--ft)) 0 calc(30*var(--ft));border-top:1px solid rgba(0,0,0,.1);display:grid;grid-template-columns:minmax(0,1fr) calc(268*var(--ft)) calc(55*var(--ft))}
+.ft-id{display:flex;align-items:center;gap:calc(18*var(--ft))}
+.ft-id img{width:calc(96*var(--ft));height:calc(50*var(--ft));flex:none}
+.ft-id h2{font:800 calc(49*var(--ft))/1.1 var(--font-display),sans-serif;letter-spacing:-.03em;white-space:nowrap}
+.ft .ft-tag{font-size:calc(21*var(--ft));font-weight:500;letter-spacing:.04em;line-height:1.45;margin-top:calc(15*var(--ft))}
+.ft-group{display:inline-flex;align-items:center;gap:6px;margin-top:calc(14*var(--ft));font-size:calc(14.9*var(--ft));font-weight:600;line-height:1.45;color:var(--brown)}
+.ft-group svg{width:calc(12*var(--ft));height:calc(12*var(--ft));transition:translate .3s cubic-bezier(.2,.8,.2,1)}
+.ft-social{display:flex;gap:calc(16*var(--ft));margin-top:calc(40*var(--ft))}
+.ft-social a{width:calc(50*var(--ft));height:calc(50*var(--ft));padding:calc(12*var(--ft));border-radius:50%;background:var(--brown);color:var(--bg);transition:transform .3s cubic-bezier(.34,1.56,.64,1)}
+.ft-social svg{display:block;width:100%;height:100%}
+.ft-col{padding-top:calc(7*var(--ft));font-size:calc(14.9*var(--ft));line-height:1.45;letter-spacing:-.005em}
+.ft-col h3{font-size:inherit;font-weight:600;margin-bottom:calc(19*var(--ft))}
+.ft-col li+li{margin-top:calc(7*var(--ft))}
+.ft-col a{display:inline-grid;font-weight:500;white-space:nowrap;color:rgba(0,0,0,.55)}
+/* the bold width is reserved, so nothing moves on hover */
+.ft-companies a>span,.ft-companies a::after{grid-area:1/1}
+.ft-companies a::after{content:attr(data-text);font-weight:800;visibility:hidden}
+.ft-companies a.is-lit{color:var(--c);font-weight:800}
+.ft-bar{width:calc(1177*var(--fu));margin:0 auto;padding:calc(18*var(--fu)) 0 calc(22*var(--fu));border-top:1px solid rgba(0,0,0,.1);display:flex;justify-content:space-between;align-items:center;font-size:max(12px,calc(13.5*var(--fu)))}
+.ft-bar button{padding:.5em .9em;border:1px solid currentColor;border-radius:999px;background:none;color:inherit;line-height:1.25;cursor:pointer;transition:background .25s,color .25s}
+.ft-word{position:relative;width:calc(1177*var(--fu));margin:0 auto;padding:calc(10*var(--fu)) 0 calc(18*var(--fu))}
+/* 98 gives CONNECTED VENTURES the same width as CONNECTED GROUP at 117 */
+.ft-word p{width:max-content;margin:0 auto;font:800 calc(98*var(--fu))/.82 var(--font-display),sans-serif;letter-spacing:-.035em;white-space:nowrap;user-select:none}
+.ft.std-word .ft-word{width:auto}
+/* same letter size as CONNECTED GROUP (117); the word is 11.86em wide, so 8.09vw keeps it inside 96% of the screen */
+.ft.std-word .ft-word p{font-size:min(calc(117*var(--fu)),8.09vw)}
+.ft-word.is-ready p{color:transparent}
+.ft-word canvas{position:absolute;left:0;top:0;pointer-events:none}
+
+.ft-knobs{position:relative;z-index:1;height:0;pointer-events:none}
+.ft-knobs svg{position:absolute;left:0;top:-1px;width:100%;height:34px;overflow:visible;filter:drop-shadow(0 7px 7px rgba(51,32,26,.16))}
+.ft-knobs path{fill:var(--page-bg)}
+
+/* reveal: the page lifts off a footer that stays put */
+@media (min-height:560px){
+  .site>main{position:relative;z-index:1;background-color:var(--page-bg);border-radius:0 0 28px 28px;box-shadow:0 30px 50px -20px rgba(51,32,26,.24);overflow:clip}
+  .ft{position:sticky;bottom:0;z-index:0;box-shadow:0 -30px 0 var(--bg)}
+  .ft.cgf--tall{position:relative}
+}
+
+/* site-wide cursor: a puzzle piece whose round knob is the pointing tip */
+@media (hover:hover) and (pointer:fine){
+  html{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath transform='translate%2815.40 15.40%29 rotate%28-45%29' d='M-8.2 -8.2H-4.8Q-2.6 -8.2 -2.9 -10.10A4.9 4.9 0 1 1 2.9 -10.10Q2.6 -8.2 4.8 -8.2H8.2V-3.2A3.6 3.6 0 1 0 8.2 3.2V8.2H-8.2Z' fill='%2333201a' stroke='%23ebe6e1' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E") 2 2,auto}
+  a,button,summary,label,.pill,.ft-bar button{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath transform='translate%2815.40 15.40%29 rotate%28-45%29' d='M-8.2 -8.2H-4.8Q-2.6 -8.2 -2.9 -10.10A4.9 4.9 0 1 1 2.9 -10.10Q2.6 -8.2 4.8 -8.2H8.2V-3.2A3.6 3.6 0 1 0 8.2 3.2V8.2H-8.2Z' fill='%239a6a4f' stroke='%23ebe6e1' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E") 2 2,pointer}
+  input,textarea{cursor:text}
+  .ft-companies a:hover{color:var(--c);font-weight:800}
+  .ft-group:hover svg{translate:2px -2px}
+  .ft-social a:hover{transform:scale(1.1)}
+  .ft-bar button:hover{background:var(--brown);color:var(--bg)}
+}
+
+@media (max-width:760px){
+  .ft-knobs svg{height:18px}
+  .ft-top{width:auto;margin:0 calc(19*var(--fm));padding:calc(20*var(--fm)) 0 calc(40*var(--fm));grid-template-columns:calc(130*var(--fm)) calc(121*var(--fm)) auto;column-gap:calc(20*var(--fm));justify-content:start}
+  .ft-col:last-child{margin-left:calc(-8*var(--fm))}
+  .ft-id{display:block}
+  .ft-id img{display:block;width:calc(40*var(--fm));height:calc(21*var(--fm));margin-bottom:calc(8*var(--fm))}
+  .ft-id h2{font-size:calc(12.4*var(--fm))}
+  .ft .ft-tag{font-size:max(10px,calc(9.5*var(--fm)));letter-spacing:0;margin-top:calc(6*var(--fm))}
+  .ft-group{font-size:max(10px,calc(8.3*var(--fm)));margin-top:calc(6*var(--fm));white-space:nowrap;gap:3px}
+  .ft-group svg{width:8px;height:8px}
+  .ft-social{gap:calc(8*var(--fm));margin-top:calc(14*var(--fm))}
+  .ft-social a{width:calc(26*var(--fm));height:calc(26*var(--fm));padding:calc(6*var(--fm))}
+  .ft-col{padding-top:0;font-size:max(10px,calc(8.3*var(--fm)))}
+  .ft-col h3{margin-bottom:calc(10*var(--fm))}
+  .ft-col li+li{margin-top:calc(4*var(--fm))}
+  .ft-bar{width:auto;margin:0 calc(19*var(--fm));padding:calc(18*var(--fm)) 0 calc(22*var(--fm));font-size:11px}
+  .ft-word{width:auto;padding:calc(10*var(--fm)) 0 calc(18*var(--fm))}
+  .ft-word p{font-size:calc(98*30.3/117*var(--fm))}
+  .ft.std-word .ft-word p{font-size:min(calc(30.3*var(--fm)),8.09vw)}
+}
