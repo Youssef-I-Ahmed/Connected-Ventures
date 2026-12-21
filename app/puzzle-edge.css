@@ -1,0 +1,23 @@
+.pz-seam{--pz-w:420px;--pz-h:40px;--pz-color:var(--paper);position:relative;z-index:4;height:0;pointer-events:none}
+.pz-seam i{position:absolute;left:0;right:0;bottom:0;height:var(--pz-h);overflow:clip}
+.pz-seam i::before{content:'';position:absolute;inset:0;background:var(--pz-color);
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 420 40'%3E%3Cpath d='M188.0 40 C196.0 34 200.0 29 196.0 22 C188.0 9 196.0 1 210.0 1 C224.0 1 232.0 9 224.0 22 C220.0 29 224.0 34 232.0 40 Z'/%3E%3C/svg%3E") center bottom/var(--pz-w) var(--pz-h) repeat-x;
+          mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 420 40'%3E%3Cpath d='M188.0 40 C196.0 34 200.0 29 196.0 22 C188.0 9 196.0 1 210.0 1 C224.0 1 232.0 9 224.0 22 C220.0 29 224.0 34 232.0 40 Z'/%3E%3C/svg%3E") center bottom/var(--pz-w) var(--pz-h) repeat-x}
+.pz-seam.is-line{--pz-color:var(--edge)}
+.pz-seam.is-line i::before{
+  -webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 420 40'%3E%3Cpath d='M0 39.25 L188.0 39.25 C196.0 34 200.0 29 196.0 22 C188.0 9 196.0 1 210.0 1 C224.0 1 232.0 9 224.0 22 C220.0 29 224.0 34 232.0 40 L420 39.25' fill='none' stroke='black' stroke-width='1.5' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
+          mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 420 40'%3E%3Cpath d='M0 39.25 L188.0 39.25 C196.0 34 200.0 29 196.0 22 C188.0 9 196.0 1 210.0 1 C224.0 1 232.0 9 224.0 22 C220.0 29 224.0 34 232.0 40 L420 39.25' fill='none' stroke='black' stroke-width='1.5' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E")}
+
+/* the tabs slide up and lock as the seam scrolls into view */
+@supports (animation-timeline: view()){
+  @media (prefers-reduced-motion: no-preference){
+    .pz-seam i::before{animation:pz-lock linear both;animation-timeline:view();animation-range:entry 0% cover 30%}
+    .pz-seam.is-line i::before{animation:none}
+  }
+}
+@keyframes pz-lock{from{transform:translateY(100%)}to{transform:none}}
+
+@media (max-width:760px){.pz-seam{--pz-w:50%;--pz-h:24px}}
+
+/* the hairline seam replaces the footer's straight top border */
+.pz-seam.is-line+footer{border-top:0}

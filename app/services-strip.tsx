@@ -1,63 +1,95 @@
 'use client';
 import {useEffect, useRef} from 'react';
-import {SERVICE_PIECES} from './services-pieces';
+import type {CSSProperties} from 'react';
+import {piecePath} from './puzzle';
 import './services-strip.css';
 
-// Home "Services" strip: the five Figma puzzle pieces arrive pulled apart and
-// slide together as the strip scrolls into view, locking on the last piece.
+// Home "Services": the section pins and the five puzzle pieces fly in one after
+// another, each locking into the one before it. The newest locked piece turns brown.
+// Numbers tuned by Yousef in _site-proposals/services-idea2-lab.html.
 type Service = [title: string, body: string];
 
-// where each piece starts, in % of the strip (x, y) and degrees
-const SCATTER: [number, number, number][] = [
-  [-9, 26, -5], [-3, -30, 4], [0, 34, -3], [4, -24, 5], [10, 30, -4],
-];
+const TUNE = {
+  ratio: 1.4,      // piece height / width
+  tab: 0.21,       // tab size, share of the piece width
+  length: 190,     // extra scroll while pinned, in vh
+  smooth: 0.33,    // 0 = follows the scroll exactly
+  stagger: 0.9,    // how many pieces are moving at once
+  hold: 0.16,      // share of the scroll spent fully locked at the end
+  ease: 3,         // ease-out power
+  dx: 31,          // fly-in distance, vw
+  dy: 163,         // up / down offset, px
+  rot: 16,         // start rotation, deg
+};
+const W = 200, H = W * TUNE.ratio;
+const edges = (i: number, n: number) => ({l: i ? (i % 2 ? 1 : -1) : 0, r: i < n - 1 ? (i % 2 ? 1 : -1) : 0});
 
 export function ServicesStrip({items}: {items: Service[]}) {
   const root = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    const el = root.current;
-    if (!el) return;
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches || matchMedia('(max-width: 760px)').matches) return;
-    let dead = false, kill = () => {};
-    (async () => {
-      const [{gsap}, {ScrollTrigger}] = await Promise.all([import('gsap'), import('gsap/ScrollTrigger')]);
-      if (dead) return;
-      gsap.registerPlugin(ScrollTrigger);
-      const pieces = gsap.utils.toArray<HTMLElement>('.sv-piece', el);
-      const tl = gsap.timeline({
-        scrollTrigger: {
-          trigger: el.querySelector('.sv-board'), start: 'top 88%', end: 'center 52%', scrub: 0.7,
-          onLeave: () => el.classList.add('is-locked'),
-          onEnterBack: () => el.classList.remove('is-locked'),
-        },
+    const sec = root.current;
+    if (!sec) return;
+    const motion = matchMedia('(prefers-reduced-motion: no-preference) and (min-width: 761px)');
+    const row = sec.querySelector<HTMLElement>('.sv-row')!;
+    const pcs = Array.from(sec.querySelectorAll<HTMLElement>('.sv-piece'));
+    const n = pcs.length;
+    let cur = -1, raf = 0, visible = false;
+
+    const progress = () => {
+      const r = sec.getBoundingClientRect(), span = r.height - innerHeight;
+      return Math.min(1, Math.max(0, -r.top / Math.max(1, span)));
+    };
+    const render = (p: number) => {
+      const q = Math.min(1, p / (1 - TUNE.hold));
+      const total = pcs.reduce((a, el) => a + el.offsetWidth, 0);
+      row.style.transform = `translateX(${-Math.max(0, total - row.clientWidth) * q}px)`;
+      const k = q * (n - 1 + TUNE.stagger) + 1e-6;
+      let last = -1;
+      pcs.forEach((el, i) => {
+        const t = Math.min(1, Math.max(0, (k - i) / TUNE.stagger));
+        const e = 1 - Math.pow(1 - t, TUNE.ease), u = 1 - e, s = i % 2 ? -1 : 1;
+        el.style.transform = `translate(${u * TUNE.dx}vw,${u * TUNE.dy * s}px) rotate(${-u * TUNE.rot * s}deg)`;
+        el.classList.toggle('is-locked', t >= 1);
+        if (t >= 1) last = i;
       });
-      pieces.forEach((p, i) => {
-        const [x, y, r] = SCATTER[i];
-        tl.fromTo(p, {xPercent: x, yPercent: y, rotation: r, opacity: 0.35},
-          {xPercent: 0, yPercent: 0, rotation: 0, opacity: 1, ease: 'power3.out', duration: 1}, i * 0.12);
-      });
-      tl.fromTo(el.querySelector('.sv-title'), {yPercent: 40, opacity: 0}, {yPercent: 0, opacity: 1, ease: 'power3.out', duration: 0.6}, 0);
-      kill = () => { tl.scrollTrigger?.kill(); tl.kill(); };
-    })();
-    return () => { dead = true; kill(); };
+      pcs.forEach((el, i) => el.classList.toggle('is-current', i === last));
+    };
+    const loop = () => {
+      raf = 0;
+      const target = progress();
+      cur = cur < 0 ? target : cur + (target - cur) * (1 - TUNE.smooth);
+      if (Math.abs(target - cur) < 1e-4) cur = target;
+      render(cur);
+      if (visible && cur !== target) raf = requestAnimationFrame(loop);
+    };
+    const kick = () => { if (!raf && visible && motion.matches) raf = requestAnimationFrame(loop); };
+    const reset = () => {
+      sec.classList.toggle('is-animated', motion.matches);
+      if (!motion.matches) { pcs.forEach(el => { el.style.transform = ''; el.classList.remove('is-current', 'is-locked'); }); row.style.transform = ''; return; }
+      cur = -1; kick();
+    };
+    const io = new IntersectionObserver(([en]) => { visible = en.isIntersecting; kick(); });
+    io.observe(sec);
+    const onScroll = () => motion.matches && kick();
+    addEventListener('scroll', onScroll, {passive: true});
+    addEventListener('resize', onScroll);
+    motion.addEventListener('change', reset);
+    reset();
+    return () => { io.disconnect(); cancelAnimationFrame(raf); removeEventListener('scroll', onScroll); removeEventListener('resize', onScroll); motion.removeEventListener('change', reset); };
   }, []);
 
   return (
-    <section ref={root} className="sv" aria-labelledby="sv-title">
-      <h2 id="sv-title" className="sv-title">Services</h2>
-      <ol className="sv-board">
-        {items.map(([title, body], i) => {
-          const p = SERVICE_PIECES[i];
-          return (
-            <li key={title} className="sv-piece" style={{'--x': `${(p.x / 1030) * 100}%`} as React.CSSProperties}>
-              <svg className="sv-shape" viewBox="0 0 1030 214" aria-hidden="true" focusable="false">
-                <g transform={`translate(${p.x} ${p.y})`}>
-                  <path d={p.fill} fill="#d7d3cf" />
-                  <path d={p.edge} fill="#33201a" fillOpacity="0.1" />
-                </g>
+    <section ref={root} className="sv" aria-labelledby="sv-title" style={{'--sv-length': `${TUNE.length}vh`} as CSSProperties}>
+      <div className="sv-stick">
+        <h2 id="sv-title" className="sv-title">Services</h2>
+        <ol className="sv-row">
+          {items.map(([title, body], i) => (
+            <li key={title} className="sv-piece" style={{aspectRatio: `${W}/${H}`}}>
+              <svg className="sv-shape" viewBox={`0 0 ${W} ${H}`} aria-hidden="true" focusable="false">
+                <path d={piecePath(W, H, edges(i, items.length), W * TUNE.tab)} />
               </svg>
-              <div className={'sv-text ' + (i % 2 ? 'is-top' : 'is-bottom')}>
+              <div className="sv-text">
                 <span className="sv-num">{String(i + 1).padStart(2, '0')}</span>
                 <div>
                   <h3>{title}</h3>
@@ -65,9 +97,9 @@ export function ServicesStrip({items}: {items: Service[]}) {
                 </div>
               </div>
             </li>
-          );
-        })}
-      </ol>
+          ))}
+        </ol>
+      </div>
     </section>
   );
 }
