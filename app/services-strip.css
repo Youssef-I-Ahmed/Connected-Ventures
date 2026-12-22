@@ -21,7 +21,7 @@
 @media (max-width:760px){
   .sv.is-animated{height:calc(100svh + var(--sv-length-phone))}
   .sv.is-animated .sv-stick{width:88%;height:100svh;padding:72px 0 16px}
-  .sv.is-animated .sv-piece{flex-basis:min(72vw,44svh)}
+  .sv.is-animated .sv-piece{flex-basis:min(64vw,42svh)}
 
   /* reduced motion: a plain list */
   .sv:not(.is-animated) .sv-stick{width:88%;padding:70px 0 80px}

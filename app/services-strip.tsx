@@ -22,7 +22,7 @@ const TUNE = {
   rot: 16,         // start rotation, deg
   lock: 1,         // share of its flight after which a piece counts as locked and turns brown
 };
-// Phones run the same animation with bigger pieces (72vw, in the css): the row slides so the piece
+// Phones run the same animation with bigger pieces (64vw, in the css; number and text scale with them): the row slides so the piece
 // that is landing is always the one in view, and each one rests a moment so it can be read.
 const PHONE = {...TUNE, length: 300, stagger: 0.6, hold: 0.1, dx: 48, dy: 120, lock: 0.8};
 const W = 200, H = W * TUNE.ratio;

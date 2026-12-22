@@ -57,7 +57,7 @@ export function AboutStory() {
   useEffect(() => {
     const hero = root.current!, box = stage.current!, canvas = canvasRef.current!;
     const q = (s: string) => hero.querySelector<HTMLElement>(s);
-    const A = q('.s-about'), Mi = q('.s-mission'), V = q('.s-vision');
+    const A = q('.s-about')!, Mi = q('.s-mission'), V = q('.s-vision');
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches, M = reduce ? 0 : 1;
     const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
     let raf = 0, dead = false;
@@ -121,13 +121,20 @@ export function AboutStory() {
     });
 
     /* layout */
-    let W = 1, H = 1, mob = false;
+    let W = 1, H = 1, mob = false, fit = {y: 2.3, s: .82};
     const resize = () => {
       W = box.clientWidth; H = box.clientHeight; mob = innerWidth < 860;
       renderer.setSize(W, H, false); camera.aspect = W / H;
       camera.position.z = 15 / Math.min(1, mob ? camera.aspect * 1.5 : camera.aspect / 1.55); camera.updateProjectionMatrix();
+      // phones: when the copy leaves too little room above it, the board shrinks and centres between header and title
+      fit = {y: 2.3, s: .82};
+      const top = W * .2, free = A.offsetTop - 10 - top, tall = W * .47; // tall: the board's height on screen at .82
+      if (mob && free < W * .6) fit = {
+        y: (H / 2 - top - free / 2) * 2 * Math.tan(camera.fov * Math.PI / 360) * camera.position.z / H,
+        s: .82 * Math.min(1, Math.max(.45, free / tall)),
+      };
     };
-    const ro = new ResizeObserver(resize); ro.observe(box); resize();
+    const ro = new ResizeObserver(resize); ro.observe(box); ro.observe(A); resize();
     const ndc = new THREE.Vector2(9, 9), tgt = {x: 0, y: 0}, sm = {x: 0, y: 0}, vl = {x: 0, y: 0}, ray = new THREE.Raycaster();
     const move = (e: PointerEvent) => { ndc.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); tgt.x = ndc.x; tgt.y = ndc.y; };
     addEventListener('pointermove', move);
@@ -136,7 +143,7 @@ export function AboutStory() {
     const REST = {fx: -.42, fy: -.32};
     /** scroll position (0..1) -> scene + copy */
     const drive = (p: number) => {
-      const home = {x: mob ? 0 : 2.5, y: mob ? 2.3 : 0, s: mob ? .82 : 1.25};
+      const home = {x: mob ? 0 : 2.5, y: mob ? fit.y : 0, s: mob ? fit.s : 1.25};
       Object.assign(S, home, REST, {glow: 0, calm: 0, gap: 0, flip0: 0, flip1: 0, tight: 0});
       const mid = ss(seg(p, .06, .28)), f0 = ss(seg(p, .26, .46)), f1 = ss(seg(p, .5, .7)), lock = Math.pow(seg(p, .72, .82), 2.5);
       const big = mob ? 2.45 : 2;
