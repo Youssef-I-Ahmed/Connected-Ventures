@@ -85,7 +85,7 @@ async function printFace(co: Company, e: Cell, nameFont: string, textFont: strin
   const w = u * .4, h = w * img.naturalHeight / img.naturalWidth;
   x.drawImage(img, mx - w / 2, my - h - u * .045, w, h);
   x.fillStyle = co.ink; x.textAlign = 'center';
-  let fs = u * .075; const name = `Connected ${co.name}`;
+  let fs = u * .075; const name = `Connected ${co.name}`.toUpperCase();
   const setName = () => { x.font = `800 ${fs}px ${nameFont}`; x.letterSpacing = `${-fs * .03}px`; };
   setName(); fs *= Math.min(1, room / x.measureText(name).width); setName();
   x.fillText(name, mx, my + u * .055);

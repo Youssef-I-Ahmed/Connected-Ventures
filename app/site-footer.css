@@ -9,17 +9,17 @@
 
 .ft{--bg:#d7d3cf;position:relative;background:var(--bg);color:var(--brown);font-family:var(--font-footer),Inter,sans-serif;overflow:clip}
 .ft h2,.ft h3,.ft p,.ft ul{margin:0;padding:0;list-style:none}
-.ft-top{width:calc(1177*var(--ft));margin:0 auto;padding:calc(55*var(--ft)) 0 calc(30*var(--ft));border-top:1px solid rgba(0,0,0,.1);display:grid;grid-template-columns:minmax(0,1fr) calc(268*var(--ft)) calc(55*var(--ft))}
+.ft-top{width:calc(1177*var(--ft));margin:0 auto;padding:calc(55*var(--ft)) 0 calc(30*var(--ft));border-top:1px solid rgba(0,0,0,.1);display:grid;grid-template-columns:minmax(0,1fr) calc(268*var(--ft)) calc(74*var(--ft))}
 .ft-id{display:flex;align-items:center;gap:calc(18*var(--ft))}
 .ft-id img{width:calc(96*var(--ft));height:calc(50*var(--ft));flex:none}
-.ft-id h2{font:800 calc(49*var(--ft))/1.1 var(--font-display),sans-serif;letter-spacing:-.03em;white-space:nowrap}
+.ft-id h2{font:800 calc(49*var(--ft))/1.1 var(--font-display),sans-serif;letter-spacing:-.03em;text-transform:uppercase;white-space:nowrap}
 .ft .ft-tag{font-size:calc(21*var(--ft));font-weight:500;letter-spacing:.04em;line-height:1.45;margin-top:calc(15*var(--ft))}
-.ft-group{display:inline-flex;align-items:center;gap:6px;margin-top:calc(14*var(--ft));font-size:calc(14.9*var(--ft));font-weight:600;line-height:1.45;color:var(--brown)}
+.ft-group{display:inline-flex;align-items:center;gap:6px;margin-top:calc(14*var(--ft));font-size:calc(14.9*var(--ft));font-weight:600;line-height:1.45;text-transform:uppercase;color:var(--brown)}
 .ft-group svg{width:calc(12*var(--ft));height:calc(12*var(--ft));transition:translate .3s cubic-bezier(.2,.8,.2,1)}
 .ft-social{display:flex;gap:calc(16*var(--ft));margin-top:calc(40*var(--ft))}
 .ft-social>*{width:calc(50*var(--ft));height:calc(50*var(--ft));padding:calc(12*var(--ft));border-radius:50%;background:var(--brown);color:var(--bg);transition:transform .3s cubic-bezier(.34,1.56,.64,1)}
 .ft-social svg{display:block;width:100%;height:100%}
-.ft-col{padding-top:calc(7*var(--ft));font-size:calc(14.9*var(--ft));line-height:1.45;letter-spacing:-.005em}
+.ft-col{padding-top:calc(7*var(--ft));font-size:calc(14.9*var(--ft));line-height:1.45;letter-spacing:-.005em;text-transform:uppercase}
 .ft-col h3{font-size:inherit;font-weight:600;margin-bottom:calc(19*var(--ft))}
 .ft-col li+li{margin-top:calc(7*var(--ft))}
 .ft-col a{display:inline-grid;font-weight:500;white-space:nowrap;color:rgba(0,0,0,.55)}
@@ -62,17 +62,16 @@
 
 @media (max-width:760px){
   .ft-knobs svg{height:18px}
-  .ft-top{width:auto;margin:0 calc(19*var(--fm));padding:calc(20*var(--fm)) 0 calc(40*var(--fm));grid-template-columns:calc(130*var(--fm)) calc(121*var(--fm)) auto;column-gap:calc(20*var(--fm));justify-content:start}
-  .ft-col:last-child{margin-left:calc(-8*var(--fm))}
+  .ft-top{width:auto;margin:0 calc(19*var(--fm));padding:calc(20*var(--fm)) 0 calc(40*var(--fm));grid-template-columns:minmax(0,1fr) auto auto;column-gap:calc(12*var(--fm))}
   .ft-id{display:block}
   .ft-id img{display:block;width:calc(40*var(--fm));height:calc(21*var(--fm));margin-bottom:calc(8*var(--fm))}
-  .ft-id h2{font-size:calc(12.4*var(--fm))}
+  .ft-id h2{width:min-content;font-size:calc(15*var(--fm));white-space:normal}
   .ft .ft-tag{font-size:max(10px,calc(9.5*var(--fm)));letter-spacing:0;margin-top:calc(6*var(--fm))}
-  .ft-group{font-size:max(10px,calc(8.3*var(--fm)));margin-top:calc(6*var(--fm));white-space:nowrap;gap:3px}
-  .ft-group svg{width:8px;height:8px}
+  .ft-group{font-size:max(9px,calc(8.3*var(--fm)));margin-top:calc(6*var(--fm));display:inline-block}
+  .ft-group svg{width:8px;height:8px;margin-left:3px}
   .ft-social{gap:calc(8*var(--fm));margin-top:calc(14*var(--fm))}
   .ft-social>*{width:calc(26*var(--fm));height:calc(26*var(--fm));padding:calc(6*var(--fm))}
-  .ft-col{padding-top:0;font-size:max(10px,calc(8.3*var(--fm)))}
+  .ft-col{padding-top:0;font-size:max(9px,calc(8.3*var(--fm)))}
   .ft-col h3{margin-bottom:calc(10*var(--fm))}
   .ft-col li+li{margin-top:calc(4*var(--fm))}
   .ft-bar{width:auto;margin:0 calc(19*var(--fm));padding:calc(18*var(--fm)) 0 calc(22*var(--fm));font-size:11px}

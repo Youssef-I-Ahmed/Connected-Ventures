@@ -5,7 +5,7 @@ import {createStage, turning} from './stage3d';
 import './careers-piece.css';
 
 /*
-  Careers page: a 3x3 puzzle whose one copper piece is "You". The page opens with the piece out;
+  Careers page: a 3x3 puzzle whose one copper piece is "YOU". The page opens with the piece out;
   it locks in, and then every EVERY seconds it lifts out of the board and drops back into place.
   Same knob, material and light as subsidiaries-tower.tsx. Reduced motion shows the finished
   board; without WebGL there is only the text.
@@ -49,7 +49,7 @@ function outline([t, r, b, l]: number[]) {
 function label(text: string) {
   const c = document.createElement('canvas'), g = c.getContext('2d')!;
   c.width = c.height = 512;
-  g.fillStyle = PAPER; g.font = '700 104px Inter, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 262, 262);
+  g.fillStyle = PAPER; g.font = '700 104px Inter, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text.toUpperCase(), 300, 262); // right of centre, clear of the socket
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
   return tex;

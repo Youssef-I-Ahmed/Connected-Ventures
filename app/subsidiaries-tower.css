@@ -7,7 +7,7 @@
 .tw-list{position:absolute;z-index:2;left:var(--tw-side);top:46%;margin:0;padding:0;list-style:none;pointer-events:none}
 .tw-co{position:absolute;left:0;top:0;width:max-content;opacity:0;visibility:hidden;transform:translateY(18px);transition:opacity .25s,transform .25s,visibility 0s .25s}
 .tw-co.is-on{opacity:1;visibility:visible;transform:none;transition:opacity .5s .1s,transform .6s .1s cubic-bezier(.23,1,.32,1)}
-.tw-name{margin:0;color:#15100e;font:800 clamp(28px,3.8vw,68px)/1.05 var(--font-tower),sans-serif;letter-spacing:-.03em;white-space:nowrap}
+.tw-name{margin:0;color:#15100e;font:800 clamp(24px,3.4vw,65px)/1.05 var(--font-tower),sans-serif;letter-spacing:-.03em;text-transform:uppercase;white-space:nowrap}
 .tw-line{margin:.95em 0 0;color:var(--c);font-size:clamp(14px,1.35vw,22px);font-weight:700;letter-spacing:.02em;line-height:1.35;text-transform:uppercase}
 .tw-chip{display:none}
 
@@ -16,7 +16,7 @@
   .tw h1{top:104px}
   .tw-list{top:176px}
   .tw-co{width:calc(100vw - 40px)}
-  .tw-name{font-size:min(7.6vw,48px)}
+  .tw-name{font-size:min(calc((100vw - 40px)/13.9),48px)} /* CONNECTED CONVERSIONS is 13.8em wide */
   .tw-line{margin-top:.7em}
 }
 

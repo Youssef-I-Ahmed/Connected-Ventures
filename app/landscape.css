@@ -32,7 +32,7 @@
   .site .tw:not(.is-flat) h1{top:var(--hd);font-size:28px}
   .site .tw:not(.is-flat) .tw-list{top:calc(var(--hd) + 28px + 9dvh)}
   .site .tw:not(.is-flat) .tw-co{width:max-content}
-  .site .tw:not(.is-flat) .tw-name{font-size:min(3.6vw,34px)}
+  .site .tw:not(.is-flat) .tw-name{font-size:min(3.4vw,34px)}
   .site .tw:not(.is-flat) .tw-line{font-size:13px;margin-top:.6em}
 
   /* ---------- Services: one row of wide pieces that slides, as on an upright phone ---------- */
