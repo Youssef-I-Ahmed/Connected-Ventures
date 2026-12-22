@@ -64,12 +64,12 @@
   .site .wp:not(.is-flat) .wp-list{order:0;margin-top:clamp(10px,6dvh,30px)}
   .site .wp-list h3{font-size:clamp(17px,6dvh,24px)}
   .site .wp-list p{font-size:clamp(13.5px,4.4dvh,17px);line-height:1.4;margin-top:.4em}
-  /* the framework has a lead and a number as well, so on the shortest screens its text starts higher */
+  /* the framework has a lead as well, so on the shortest screens its text starts higher */
   .site .wp-frame:not(.is-flat) .wp-cols{padding-top:clamp(12px,100dvh - 250px,var(--hd))}
   .site .wp-frame .wp-lead{font-size:clamp(11px,3.6dvh,14px);line-height:1.35;margin-top:6px}
   .site .wp-frame:not(.is-flat) .wp-list{margin-top:clamp(8px,4dvh,18px)}
-  .site .wp-frame .wp-list li{padding-left:44px}
-  .site .wp-frame .wp-num{position:absolute;margin:0 0 0 -44px;font-size:clamp(19px,6.4dvh,26px)}
+  .site .wp-list li{padding-left:44px}
+  .site .wp-num{position:absolute;margin:0 0 0 -44px;font-size:clamp(19px,6.4dvh,26px)}
 }
 
 /* ---------- Narrower phones have the burger header, which grew with the width ---------- */

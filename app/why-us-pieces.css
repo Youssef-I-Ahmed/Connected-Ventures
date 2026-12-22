@@ -16,6 +16,7 @@
 .wp-list li.is-past{transform:translateY(-22px)}
 .wp-list li.is-on{opacity:1;visibility:visible;transform:none;transition:opacity .4s .12s,transform .6s .08s var(--wp-ease),visibility 0s}
 .wp-num{display:block;color:#cf9672;font-size:clamp(26px,2.5vw,36px);font-weight:700;letter-spacing:-.03em;line-height:1;margin-bottom:.5em}
+.wp-why .wp-num{color:#a06a47} /* darker copper: it sits on paper */
 .wp-list h3{font-size:clamp(24px,2.7vw,40px);font-weight:700;letter-spacing:-.03em;line-height:1.1;margin:0;text-transform:uppercase;text-wrap:balance}
 .wp-list p{font-size:clamp(16px,1.35vw,20px);line-height:1.5;margin:.6em 0 0;max-width:26em;color:#5b4a43}
 .wp-frame .wp-list p{color:#ebe6e1c4}

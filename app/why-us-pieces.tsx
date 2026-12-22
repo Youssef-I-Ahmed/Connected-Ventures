@@ -156,7 +156,7 @@ function geometryCache() {
   };
 }
 
-function Stage({acts, items, numbered = false, className, children}: {acts: Act[]; items: Item[]; numbered?: boolean; className: string; children: ReactNode}) {
+function Stage({acts, items, className, children}: {acts: Act[]; items: Item[]; className: string; children: ReactNode}) {
   const root = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -263,8 +263,8 @@ function Stage({acts, items, numbered = false, className, children}: {acts: Act[
             <ol className="wp-list">
               {items.map(([title, body], i) => (
                 <li key={title} className={i ? undefined : 'is-on'}>
-                  {numbered && <span className="wp-num">{String(i + 1).padStart(2, '0')}</span>}
-                  <h3>{numbered ? title : `${i + 1}-\u00a0${title}`}</h3>
+                  <span className="wp-num">{String(i + 1).padStart(2, '0')}</span>
+                  <h3>{title}</h3>
                   <p>{body}</p>
                 </li>
               ))}
@@ -281,7 +281,7 @@ export function WhyUsPieces({reasons, framework}: {reasons: Item[]; framework: I
   return (
     <>
       <Stage acts={REASONS} items={reasons} className="wp-why"><h1>Why us?</h1></Stage>
-      <Stage acts={STEPS} items={framework} numbered className="wp-frame">
+      <Stage acts={STEPS} items={framework} className="wp-frame">
         <h2>Framework</h2>
         <p className="wp-lead">And just in case you’re curious about how we bring the different pieces together, here’s <b>our framework:</b></p>
       </Stage>
