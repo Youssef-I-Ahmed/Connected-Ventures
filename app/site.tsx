@@ -9,6 +9,7 @@ const AboutStory = dynamic(() => import('./about-story').then(m => m.AboutStory)
 const SubsidiariesTower = dynamic(() => import('./subsidiaries-tower').then(m => m.SubsidiariesTower));
 import {HeroScroll} from './hero-scroll';
 import {ServicesStrip} from './services-strip';
+import {EmpowerChat} from './empower-chat';
 import {PuzzleEdge} from './puzzle-edge';
 import {STANDARD as STD} from './standard';
 import {SiteFooter} from './site-footer';
@@ -24,9 +25,9 @@ const services=[
 ['Recruitment & Hiring','Connecting businesses with the people and capabilities they need.'],
 ['Financial Solutions','Helping entrepreneurs and businesses access relevant business modelling & bookkeeping services.']];
 const audiences=[
-['Aspiring Entrepreneurs :','For individuals ready to turn an ambition or business idea into a viable business.'],
-['Aspiring Business Owners :','For individuals seeking business ownership through structured opportunities and practical support.'],
-['Existing Business Owners :','For business owners looking to strengthen their foundations, improve operations, and pursue sustainable growth.']];
+['Aspiring Entrepreneurs','For individuals ready to turn an ambition or business idea into a viable business.'],
+['Aspiring Business Owners','For individuals seeking business ownership through structured opportunities and practical support.'],
+['Existing Business Owners','For business owners looking to strengthen their foundations, improve operations, and pursue sustainable growth.']];
 const reasons=[
 ['An Integrated Perspective','We understand how the different elements of a business depend on one another.'],
 ['Strategy Meets Execution','We connect business planning with practical implementation.'],
@@ -53,7 +54,7 @@ return <header ref={head} data-menu={open?'':undefined} className={'header'+(STD
 function Mission(){return <div className="mission-puzzle"><img src="/assets/mission-puzzle.svg" alt="" aria-hidden="true"/><article className="mission"><h3>MISSION</h3><p>{mission}</p></article><article className="vision"><h3>VISION</h3><p>{vision}</p></article></div>}
 function About({home=false}:{home?:boolean}){return <section className={'content about '+(home?'home-about':'')}><h1>About</h1><p className="lead">{about}</p>{home&&<Link className="learn" href="/about">Learn more →</Link>}<Mission/></section>}
 function Cards({items}:{items:string[][]}){return <div className="cards">{items.map(([title,body])=><article key={title}><h3>{title}</h3><p>{body}</p></article>)}</div>}
-function Services(){return <section className="content services"><h1>Services</h1><div className="service-puzzle"><img src="/assets/services-puzzle.svg" alt="" aria-hidden="true"/><ol>{services.map(([title,body],i)=><li key={title}><span className="number">{String(i+1).padStart(2,'0')}</span><div><h3>{title}</h3><p>{body}</p></div></li>)}</ol></div><h2>Who do we empower, you ask?</h2><Cards items={audiences}/></section>}
+function Services(){return <><ServicesStrip as="h1" items={services as [string,string][]}/><PuzzleEdge line/><EmpowerChat title="Who do we empower, you ask?" items={audiences}/></>}
 function WhyUs(){return <section className="content why"><h1>WHY US?</h1><Cards items={reasons}/><h2>framework</h2><p className="lead">And just in case you’re curious about how we bring the different pieces together, here’s our framework:</p><ol className="framework">{framework.map(([title,body],i)=><li key={title}><span className="number">{String(i+1).padStart(2,'0')}</span><h3>{title}</h3><p>{body}</p></li>)}</ol></section>}
 function Careers(){return <section className="content careers"><h1>CAREERS</h1>{data.careers.find(t=>t.text.startsWith("Don't Just"))!.text.split('\n\n').map((p,i)=><p className="lead" key={i}>{p}</p>)}<img src="/assets/career-puzzle.svg" alt="" aria-hidden="true"/></section>}
 function Contact(){const [status,setStatus]=useState('');async function submit(e:FormEvent<HTMLFormElement>){e.preventDefault();const body=Array.from(new FormData(e.currentTarget)).map(([k,v])=>k+': '+v).join('\n');const email=process.env.NEXT_PUBLIC_CONTACT_EMAIL;if(email){window.location.href='mailto:'+email+'?subject='+encodeURIComponent('Connected Ventures inquiry')+'&body='+encodeURIComponent(body);setStatus('Review and send the inquiry in your email application.');}else{try{await navigator.clipboard.writeText(body);setStatus('Inquiry copied. No message was sent.');}catch{setStatus('Copy is unavailable. Please copy your details manually.');}}}return <section className="contact"><aside><h1>Let’s CONNECT!</h1><div className="contact-details"><p>☎ &nbsp; +1012 3456 789</p><p>✉ &nbsp; demo@gmail.com</p><p>⌖ &nbsp; 132 Dartmouth Street Boston</p></div><img src="/assets/contact-puzzle.svg" alt="" aria-hidden="true"/></aside><form onSubmit={submit}><div className="form-row"><input name="Full Name" aria-label="Full Name" placeholder="Full Name" required/><input name="Phone Number" type="tel" aria-label="Phone Number" placeholder="Phone Number"/></div><input name="Email" type="email" aria-label="Email" placeholder="Email" required/><input name="Company / Organization" aria-label="Company / Organization" placeholder="Company / Organization"/><textarea name="Interest" placeholder="What are you interested in?" aria-label="What are you interested in?" required/><textarea name="Inquiry" placeholder="Tell us more about your inquiry…" aria-label="Tell us more about your inquiry" required/><button type="submit" className="pill">{process.env.NEXT_PUBLIC_CONTACT_EMAIL?'Send inquiry':'Copy inquiry'}</button><p className="status" role="status">{status||(process.env.NEXT_PUBLIC_CONTACT_EMAIL?'Opens your email application.':'Demo contact details. Email delivery is not configured.')}</p></form></section>}

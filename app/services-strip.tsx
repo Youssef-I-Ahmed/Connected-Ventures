@@ -4,7 +4,7 @@ import type {CSSProperties} from 'react';
 import {piecePath} from './puzzle';
 import './services-strip.css';
 
-// Home "Services": the section pins and the five puzzle pieces fly in one after
+// "Services", on Home and at the top of the Services page: the section pins and the five puzzle pieces fly in one after
 // another, each locking into the one before it. The newest locked piece turns brown.
 // Numbers tuned by Yousef in _site-proposals/services-idea2-lab.html.
 type Service = [title: string, body: string];
@@ -24,7 +24,8 @@ const TUNE = {
 const W = 200, H = W * TUNE.ratio;
 const edges = (i: number, n: number) => ({l: i ? (i % 2 ? 1 : -1) : 0, r: i < n - 1 ? (i % 2 ? 1 : -1) : 0});
 
-export function ServicesStrip({items}: {items: Service[]}) {
+// `as`: h2 on Home, h1 on the Services page where it is the page title.
+export function ServicesStrip({items, as: Title = 'h2'}: {items: Service[]; as?: 'h1' | 'h2'}) {
   const root = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -82,7 +83,7 @@ export function ServicesStrip({items}: {items: Service[]}) {
   return (
     <section ref={root} className="sv" aria-labelledby="sv-title" style={{'--sv-length': `${TUNE.length}vh`} as CSSProperties}>
       <div className="sv-stick">
-        <h2 id="sv-title" className="sv-title">Services</h2>
+        <Title id="sv-title" className="sv-title">Services</Title>
         <ol className="sv-row">
           {items.map(([title, body], i) => (
             <li key={title} className="sv-piece" style={{aspectRatio: `${W}/${H}`}}>

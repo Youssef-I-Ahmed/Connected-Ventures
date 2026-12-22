@@ -5,7 +5,7 @@
   --fm:min(calc(100vw / 375),1.6px);
 }
 .site{--page-bg:var(--paper)}
-.page-services,.page-why-us,.page-careers{--page-bg:var(--taupe)}
+.page-why-us,.page-careers{--page-bg:var(--taupe)}
 
 .ft{--bg:#d7d3cf;position:relative;background:var(--bg);color:var(--brown);font-family:var(--font-footer),Inter,sans-serif;overflow:clip}
 .ft h2,.ft h3,.ft p,.ft ul{margin:0;padding:0;list-style:none}

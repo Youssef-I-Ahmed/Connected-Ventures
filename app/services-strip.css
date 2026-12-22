@@ -27,3 +27,6 @@
   .sv-text h3{font-size:14px;margin-bottom:6px}
   .sv-text p{font-size:15px}
 }
+
+/* on the Services page this section is first: clear the phone header */
+@media (max-width:760px){.page-services .sv-stick{padding-top:118px}}

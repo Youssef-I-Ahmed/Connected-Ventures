@@ -1,22 +1,23 @@
 // Puzzle-piece geometry shared by every section of the site.
 export type Edges = { t?: number; r?: number; b?: number; l?: number }; // 1 tab out, -1 blank in, 0 flat
 
-/** SVG path for a w x h piece whose body sits at (0,0)-(w,h); tabs overhang by ~1.25*tab. */
-export function piecePath(w: number, h: number, e: Edges = {}, tab = Math.min(w, h) * 0.17): string {
+/** SVG path for a w x h piece whose body sits at (0,0)-(w,h); tabs overhang by ~1.25*tab.
+    `at` moves the top / bottom tab, in px from the left; the middle of the edge when left out. */
+export function piecePath(w: number, h: number, e: Edges = {}, tab = Math.min(w, h) * 0.17, at: { t?: number; b?: number } = {}): string {
   const pts: string[] = [];
-  const edge = (x0: number, y0: number, x1: number, y1: number, nx: number, ny: number, s: number) => {
+  const edge = (x0: number, y0: number, x1: number, y1: number, nx: number, ny: number, s: number, mid?: number) => {
     const L = Math.hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / L, uy = (y1 - y0) / L;
     const P = (a: number, o: number) => `${(x0 + ux * a + nx * o).toFixed(1)} ${(y0 + uy * a + ny * o).toFixed(1)}`;
     if (!s) { pts.push(`L${P(L, 0)}`); return; }
-    const m = L / 2, t = tab * 0.55, o = tab * 1.25 * s;
+    const m = mid ?? L / 2, t = tab * 0.55, o = tab * 1.25 * s;
     pts.push(`L${P(m - t, 0)}`);
     pts.push(`C${P(m - t * 0.2, o * 0.35)} ${P(m - t * 2.1, o)} ${P(m, o)}`);
     pts.push(`C${P(m + t * 2.1, o)} ${P(m + t * 0.2, o * 0.35)} ${P(m + t, 0)}`);
     pts.push(`L${P(L, 0)}`);
   };
-  edge(0, 0, w, 0, 0, -1, e.t || 0);
+  edge(0, 0, w, 0, 0, -1, e.t || 0, at.t);
   edge(w, 0, w, h, 1, 0, e.r || 0);
-  edge(w, h, 0, h, 0, 1, e.b || 0);
+  edge(w, h, 0, h, 0, 1, e.b || 0, at.b === undefined ? undefined : w - at.b);
   edge(0, h, 0, 0, -1, 0, e.l || 0);
   return 'M0 0 ' + pts.join(' ') + ' Z';
 }
