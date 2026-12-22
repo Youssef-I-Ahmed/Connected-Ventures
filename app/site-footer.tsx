@@ -32,7 +32,7 @@ const CYCLE = 8, SWEEP = 3, NAME = .45; // seconds, standards section 9
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 
 /** One edge of a piece with a round knob, like the ones in the logo. s: 1 out, -1 in, 0 flat. */
-function edge(x0: number, y0: number, x1: number, y1: number, nx: number, ny: number, s: number, tab: number) {
+export function edge(x0: number, y0: number, x1: number, y1: number, nx: number, ny: number, s: number, tab: number) {
   const L = Math.hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / L, uy = (y1 - y0) / L;
   const P = (a: number, o: number) => `${(x0 + ux * a + nx * o).toFixed(1)} ${(y0 + uy * a + ny * o).toFixed(1)}`;
   if (!s) return `L${P(L, 0)}`;
@@ -190,10 +190,11 @@ function startWordmark(footer: HTMLElement) {
 function drawKnobs(svg: SVGSVGElement) {
   const w = svg.clientWidth, small = innerWidth <= 760, n = small ? 2 : Math.max(2, Math.round(w / 420)), t = small ? 13 : 25;
   // on Contact the page ends in two colours, so each knob takes the one above it
-  const aside = small ? null : document.querySelector('.page-contact .contact aside');
-  const split = aside ? aside.getBoundingClientRect().right : 0;
+  const aside = document.querySelector<HTMLElement>('.page-contact .ct-a');
+  const split = aside && aside.offsetWidth < w ? aside.offsetWidth : 0; // not the rect: the half is still sliding in when this first runs
   svg.innerHTML = Array.from({length: n}, (_, i) => {
-    const c = (i + .5) * w / n;
+    let c = (i + .5) * w / n;
+    if (split && Math.abs(c - split) < t * 1.6) c = split + (c < split ? -1.6 : 1.6) * t; // never across the two colours
     return `<path d="M${c - t} -1L${c - t} 0${edge(c - t, 0, c + t, 0, 0, 1, 1, t)}L${c + t} -1Z"${c < split ? ' style="fill:var(--brown)"' : ''}/>`;
   }).join('');
 }
@@ -207,6 +208,9 @@ export function SiteFooter() {
     const fit = () => { footer.classList.toggle('cgf--tall', footer.offsetHeight > innerHeight); drawKnobs(svg); };
     const ro = new ResizeObserver(fit);
     ro.observe(footer);
+    // the footer stays mounted between pages; a new page changes the size of main, and maybe its colours
+    const main = footer.parentElement?.querySelector('main');
+    if (main) ro.observe(main);
     addEventListener('resize', fit);
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const stop = calm ? undefined : startWordmark(footer);

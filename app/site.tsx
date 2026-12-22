@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import {useEffect, useRef, useState} from 'react';
-import type { CSSProperties, FormEvent } from 'react';
+import type { CSSProperties } from 'react';
 import data from './design-data.json';
 import dynamic from 'next/dynamic';
 // code-split: three.js + gsap only load on the pages that use them
@@ -9,6 +9,7 @@ const AboutStory = dynamic(() => import('./about-story').then(m => m.AboutStory)
 const SubsidiariesTower = dynamic(() => import('./subsidiaries-tower').then(m => m.SubsidiariesTower));
 const WhyUsPieces = dynamic(() => import('./why-us-pieces').then(m => m.WhyUsPieces));
 const CareersPiece = dynamic(() => import('./careers-piece').then(m => m.CareersPiece));
+const ContactLock = dynamic(() => import('./contact-lock').then(m => m.ContactLock));
 import {HeroScroll} from './hero-scroll';
 import {ServicesStrip} from './services-strip';
 import {EmpowerChat} from './empower-chat';
@@ -47,7 +48,7 @@ function Header({page}:{page:Page}){const [open,setOpen]=useState(false);const h
 useEffect(()=>{const el=head.current;if(!STD.navHide||!el)return;const still=matchMedia('(prefers-reduced-motion: reduce)').matches;let last=scrollY,raf=0;
 const update=()=>{raf=0;const y=scrollY;el.toggleAttribute('data-solid',y>140);
 const b=el.querySelector('.logo')!.getBoundingClientRect(),by=b.top-el.getBoundingClientRect().top+b.height/2,bx=b.left+b.width/2;
-el.toggleAttribute('data-light',[...document.querySelectorAll('.hz,.contact aside,.wp-frame')].some(d=>{const r=d.getBoundingClientRect();return r.top<=by&&r.bottom>by&&r.left<=bx&&r.right>bx;}));
+el.toggleAttribute('data-light',[...document.querySelectorAll('.hz,.ct-a,.wp-frame')].some(d=>{const r=d.getBoundingClientRect();return r.top<=by&&r.bottom>by&&r.left<=bx&&r.right>bx;}));
 if(y<=140||y<last-4||el.hasAttribute('data-menu'))el.removeAttribute('data-away');else if(y>last+4&&!still)el.setAttribute('data-away','');last=y;};
 const onScroll=()=>{if(!raf)raf=requestAnimationFrame(update);},onFocus=()=>el.removeAttribute('data-away');
 addEventListener('scroll',onScroll,{passive:true});el.addEventListener('focusin',onFocus);update();return()=>{cancelAnimationFrame(raf);removeEventListener('scroll',onScroll);el.removeEventListener('focusin',onFocus);};},[]);
@@ -58,5 +59,4 @@ function About({home=false}:{home?:boolean}){return <section className={'content
 function Services(){return <><ServicesStrip as="h1" items={services as [string,string][]}/><PuzzleEdge line/><EmpowerChat title="Who do we empower, you ask?" items={audiences}/></>}
 function WhyUs(){return <WhyUsPieces reasons={reasons} framework={framework}/>}
 function Careers(){return <CareersPiece text={data.careers.find(t=>t.text.startsWith("Don't Just"))!.text}/>}
-function Contact(){const [status,setStatus]=useState('');async function submit(e:FormEvent<HTMLFormElement>){e.preventDefault();const body=Array.from(new FormData(e.currentTarget)).map(([k,v])=>k+': '+v).join('\n');const email=process.env.NEXT_PUBLIC_CONTACT_EMAIL;if(email){window.location.href='mailto:'+email+'?subject='+encodeURIComponent('Connected Ventures inquiry')+'&body='+encodeURIComponent(body);setStatus('Review and send the inquiry in your email application.');}else{try{await navigator.clipboard.writeText(body);setStatus('Inquiry copied. No message was sent.');}catch{setStatus('Copy is unavailable. Please copy your details manually.');}}}return <section className="contact"><aside><h1>Let’s CONNECT!</h1><div className="contact-details"><p>☎ &nbsp; +1012 3456 789</p><p>✉ &nbsp; demo@gmail.com</p><p>⌖ &nbsp; 132 Dartmouth Street Boston</p></div><img src="/assets/contact-puzzle.svg" alt="" aria-hidden="true"/></aside><form onSubmit={submit}><div className="form-row"><input name="Full Name" aria-label="Full Name" placeholder="Full Name" required/><input name="Phone Number" type="tel" aria-label="Phone Number" placeholder="Phone Number"/></div><input name="Email" type="email" aria-label="Email" placeholder="Email" required/><input name="Company / Organization" aria-label="Company / Organization" placeholder="Company / Organization"/><textarea name="Interest" placeholder="What are you interested in?" aria-label="What are you interested in?" required/><textarea name="Inquiry" placeholder="Tell us more about your inquiry…" aria-label="Tell us more about your inquiry" required/><button type="submit" className="pill">{process.env.NEXT_PUBLIC_CONTACT_EMAIL?'Send inquiry':'Copy inquiry'}</button><p className="status" role="status">{status||(process.env.NEXT_PUBLIC_CONTACT_EMAIL?'Opens your email application.':'Demo contact details. Email delivery is not configured.')}</p></form></section>}
-export function Site({page}:{page:Page}){return <div className={'site page-'+page}><Header page={page}/><main>{page==='home'?<><HeroScroll/><PuzzleEdge/><ServicesStrip items={services as [string,string][]}/></>:page==='about'?<AboutStory/>:page==='subsidiaries'?<SubsidiariesTower/>:page==='services'?<Services/>:page==='why-us'?<WhyUs/>:page==='careers'?<Careers/>:<Contact/>}</main><SiteFooter/></div>}
+export function Site({page}:{page:Page}){return <div className={'site page-'+page}><Header page={page}/><main>{page==='home'?<><HeroScroll/><PuzzleEdge/><ServicesStrip items={services as [string,string][]}/></>:page==='about'?<AboutStory/>:page==='subsidiaries'?<SubsidiariesTower/>:page==='services'?<Services/>:page==='why-us'?<WhyUs/>:page==='careers'?<Careers/>:<ContactLock/>}</main><SiteFooter/></div>}

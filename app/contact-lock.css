@@ -1,0 +1,66 @@
+/* Connect page: two halves that lock, and the puzzle wall (see contact-lock.tsx) */
+.ct{position:relative;overflow:clip;display:grid;grid-template-columns:40% 60%;min-height:max(100svh,740px);background:var(--taupe);color:var(--brown)}
+.ct-half{position:relative;display:flex;align-items:center}
+.ct-half>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.ct-a{z-index:1;align-items:flex-start;color:var(--paper);user-select:none}
+.ct-a>svg{fill:var(--brown)}.ct-b>svg{fill:var(--paper)}
+.ct-in{position:relative;width:100%}
+
+.ct-wall{position:absolute;inset:0;overflow:hidden}
+.ct-wall canvas{display:block;width:100%;height:100%}
+.ct-a .ct-in{padding:clamp(118px,15svh,150px) 10% 0 calc(30px + 5%);pointer-events:none}
+.ct h1{font-size:clamp(28px,2.6vw,40px);font-weight:700;letter-spacing:-.04em;line-height:1.08;margin:0;text-transform:uppercase}
+.ct ul{list-style:none;margin:clamp(18px,3svh,28px) 0 0;padding:0;display:grid;gap:clamp(10px,1.7svh,16px)}
+.ct li a{display:inline-flex;align-items:flex-start;gap:13px;font-size:clamp(14px,1.08vw,16px);line-height:1.45;overflow-wrap:anywhere;pointer-events:auto;user-select:text}
+.ct li svg{flex:none;width:20px;height:20px;margin-top:1px;transition:transform .3s cubic-bezier(.34,1.56,.64,1)}
+.ct li span{text-wrap:balance}
+
+.ct-b .ct-in{display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,3.6svh,38px) 34px;padding:130px 9% 60px max(200px,20%)}
+.ct-f{display:block;min-width:0}
+.ct-f.is-wide,.ct-send{grid-column:1/-1}
+.ct-f span{display:block;font-size:14px;font-weight:700;line-height:1.35}
+.ct .ct-f :is(input,textarea){display:block;width:100%;min-height:0;margin:0;padding:9px 0 10px;border:0;border-bottom:1.5px solid #33201a80;border-radius:0;background:none;color:inherit;font-size:18px;line-height:1.4;resize:none;outline:0;transition:border-color .2s,box-shadow .2s}
+.ct .ct-f :is(input,textarea):focus{border-color:#a06a47;box-shadow:0 1.5px 0 #a06a47}
+.ct .ct-f input:-webkit-autofill{-webkit-text-fill-color:var(--brown);transition:background-color 99999s}
+.ct-send{display:flex;align-items:center;justify-content:flex-end;gap:20px}
+.ct-send p{margin:0;font-size:14px;line-height:1.4;color:#5b4a43}
+.ct-send button{flex:none;border:0;border-radius:999px;padding:16px 34px;background:var(--brown);color:var(--paper);font-size:16px;font-weight:700;transition:transform .2s cubic-bezier(.23,1,.32,1),background .2s}
+.ct-send button:active{transform:scale(.97)}
+@media (hover:hover) and (pointer:fine){.ct li a:hover svg{transform:scale(1.2)}.ct-send button:hover{background:#a06a47}}
+
+/* apart, together, a small knock. The click is at 62% of 1.5s: CLICK in contact-lock.tsx */
+.ct{--apart:7vw 0;--apart-a:-7vw 0;--knock:5px 0;--knock-a:-5px 0}
+.ct.is-locking .ct-a{animation:ct-left 1.5s both}.ct.is-locking .ct-b{animation:ct-right 1.5s both}
+@keyframes ct-left{0%,18%{translate:var(--apart-a);animation-timing-function:cubic-bezier(.6,0,.9,.6)}62%{translate:0 0}72%{translate:var(--knock-a)}84%,to{translate:0 0}}
+@keyframes ct-right{0%,18%{translate:var(--apart);animation-timing-function:cubic-bezier(.6,0,.9,.6)}62%{translate:0 0}72%{translate:var(--knock)}84%,to{translate:0 0}}
+
+/* upright phones: one above the other. Not `orientation`, which flips when the keyboard opens */
+@media (max-width:559px),(max-width:760px) and (min-height:521px){
+  .ct{grid-template-columns:1fr;min-height:0;--apart:0 26px;--apart-a:0 -26px;--knock:0 3px;--knock-a:0 -3px}
+  .ct-a{height:590px}
+  .ct-a .ct-in{padding:112px 8% 0}
+  .ct h1{font-size:34px}
+  .ct ul{gap:12px;margin-top:20px}.ct li a{font-size:16px}
+  .ct-b .ct-in{grid-template-columns:1fr;gap:24px;padding:104px 8% 84px}
+  .ct-send{flex-direction:column-reverse;align-items:stretch;gap:12px}
+}
+/* phones on their side: still side by side, only tighter */
+@media (min-width:560px) and (max-height:520px){
+  .ct{min-height:100svh}
+  .ct-a .ct-in{padding:92px 8% 0 max(24px,env(safe-area-inset-left))}
+  .ct h1{font-size:25px}
+  .ct ul{gap:8px;margin-top:14px}.ct li a{font-size:14px;gap:10px}.ct li svg{width:18px;height:18px}
+  .ct-b{align-items:flex-start}
+  .ct-b .ct-in{gap:16px 22px;padding:94px max(24px,env(safe-area-inset-right)) 44px clamp(96px,18%,120px)}
+  .ct-f span{font-size:13px}
+  .ct .ct-f :is(input,textarea){padding:5px 0 6px;font-size:16px}
+  .ct-send button{padding:13px 28px}
+}
+@media (min-width:560px) and (max-width:700px) and (max-height:520px){
+  .ct{grid-template-columns:44% 56%}
+  .ct-a .ct-in{padding-right:10px}
+  .ct li a{font-size:13px}
+}
+@media (prefers-reduced-motion:reduce){.ct.is-locking .ct-half{animation:none}}
+/* the phone header is sized by the width, which is far too tall on a phone on its side */
+@media (min-width:560px) and (max-width:767px) and (max-height:520px){.site.page-contact .header.std-menu{--hm:1px}}
