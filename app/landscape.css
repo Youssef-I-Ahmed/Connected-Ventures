@@ -1,0 +1,83 @@
+/* A phone held sideways: every page that pins to the screen has to fit in 230 to 430px of height.
+   Same query as app/landscape.ts. The .site prefix keeps these above the page files, whatever order those load in.
+   Pinned stages use dvh here: with svh they stay as short as the screen was with the browser bars showing, and an empty
+   strip opens under them once the bars slide away. */
+@media (max-height:520px) and (orientation:landscape){
+  .site{--hd:clamp(57px,17.5dvh,72px)} /* where content can start: just under the logo and nav */
+
+  /* ---------- Header: a readable nav, kept in one short row ---------- */
+  .site .header.std-size{--hu:min(100vw / 890,1.1px);padding:14px 0}
+  .site .header.std-size>a{top:18px}
+  .site .header.std-size nav{height:42px;padding:0 calc(28 * var(--hu));gap:calc(30 * var(--hu))}
+
+  /* ---------- Home ---------- */
+  .site .hero-scroll{--hero-height:100dvh}
+  .site .hero-scroll .hs-stage{padding:var(--hd) 5% 14px}
+  .site .hs-copy h1{margin-bottom:10px}
+  .site .hs-copy p{margin-bottom:14px}
+
+  /* ---------- About ---------- */
+  .site .hz-stage{height:100dvh}
+  .site .hz:not(.is-flat) .s-about{left:max(22px,3.5vw);top:calc(var(--hd) - 2px);bottom:auto;translate:none;width:61vw}
+  .site .s-about .hz-h{font-size:clamp(24px,10dvh,40px)}
+  .site .s-about .hz-sub{font-size:clamp(12px,3.9dvh,16px);line-height:1.34;margin-top:clamp(3px,2.6dvh,12px)}
+  .site .hz:not(.is-flat) :is(.s-mission,.s-vision){padding:0 calc(var(--u)*.22) 0 calc(var(--u)*.3)}
+  .site .hz:not(.is-flat) .s-vision{padding-left:calc(var(--u)*.42)}
+  .site :is(.s-mission,.s-vision) .hz-h{font-size:clamp(26px,calc(var(--u)*.36),48px)}
+  .site :is(.s-mission,.s-vision) .hz-sub{font-size:clamp(12.5px,calc(var(--u)*.145),19px);line-height:1.4;margin-top:calc(var(--u)*.08)}
+
+  /* ---------- Subsidiaries ---------- */
+  .site .tw-stick{height:100dvh}
+  .site .tw:not(.is-flat){--tw-side:4vw}
+  .site .tw:not(.is-flat) h1{top:var(--hd);font-size:28px}
+  .site .tw:not(.is-flat) .tw-list{top:calc(var(--hd) + 28px + 9dvh)}
+  .site .tw:not(.is-flat) .tw-co{width:max-content}
+  .site .tw:not(.is-flat) .tw-name{font-size:min(3.6vw,34px)}
+  .site .tw:not(.is-flat) .tw-line{font-size:13px;margin-top:.6em}
+
+  /* ---------- Services: one row of wide pieces that slides, as on an upright phone ---------- */
+  .site .sv.is-animated{height:calc(100svh + var(--sv-length-phone))}
+  .site .sv.is-animated .sv-stick{width:92%;height:100dvh;padding:var(--hd) 0 10px;justify-content:flex-start}
+  .site .sv.is-animated .sv-title{font-size:28px;margin-bottom:8px}
+  .site .sv.is-animated .sv-row{margin:auto 0}
+  .site .sv.is-animated .sv-piece{flex-basis:calc(2 * min(100dvh - 116px,210px))}
+  .site .sv.is-animated .sv-text{padding:3.5% 13%}
+  .site .sv.is-animated .sv-num{font-size:9cqw}
+  .site .sv.is-animated .sv-text h3{font-size:clamp(11.5px,4cqw,16px);line-height:1.2;margin-bottom:2%}
+  .site .sv.is-animated .sv-text p{font-size:clamp(11.5px,3.9cqw,15.5px);line-height:1.3}
+
+  /* ---------- Careers: the board sits beside the title, not halfway down the text ---------- */
+  .site .cp-cols{width:92%;min-height:0;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:4vw;align-content:normal;align-items:start;padding:calc(var(--hd) + 8px) 0 56px}
+  .site .cp-slot{margin:0;max-height:min(320px,74svh)}
+  .site .cp h1{font-size:32px}
+  .site .cp h2{font-size:22px;margin-top:12px}
+  .site .cp p{font-size:15.5px;margin-top:12px}
+}
+
+/* ---------- Why Us (its reduced motion version is a plain page and needs none of this) ---------- */
+@media (max-height:520px) and (orientation:landscape) and (prefers-reduced-motion:no-preference){
+  .site .wp:not(.is-flat) .wp-stick{height:100dvh}
+  .site .wp:not(.is-flat) .wp-cols{width:92%;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:4vw;align-content:normal;align-items:start;padding-top:var(--hd)}
+  .site .wp:not(.is-flat) .wp-text{display:block}
+  .site .wp:not(.is-flat) .wp-slot{order:0;margin:0;max-height:calc(100dvh - var(--hd) - 14px)}
+  .site .wp h1,.site .wp h2{font-size:28px}
+  .site .wp:not(.is-flat) .wp-list{order:0;margin-top:clamp(10px,6dvh,30px)}
+  .site .wp-list h3{font-size:clamp(17px,6dvh,24px)}
+  .site .wp-list p{font-size:clamp(13.5px,4.4dvh,17px);line-height:1.4;margin-top:.4em}
+  /* the framework has a lead and a number as well, so on the shortest screens its text starts higher */
+  .site .wp-frame:not(.is-flat) .wp-cols{padding-top:clamp(12px,100dvh - 250px,var(--hd))}
+  .site .wp-frame .wp-lead{font-size:clamp(11px,3.6dvh,14px);line-height:1.35;margin-top:6px}
+  .site .wp-frame:not(.is-flat) .wp-list{margin-top:clamp(8px,4dvh,18px)}
+  .site .wp-frame .wp-list li{padding-left:44px}
+  .site .wp-frame .wp-num{position:absolute;margin:0 0 0 -44px;font-size:clamp(19px,6.4dvh,26px)}
+}
+
+/* ---------- Narrower phones have the burger header, which grew with the width ---------- */
+@media (min-width:560px) and (max-width:767px) and (max-height:520px) and (orientation:landscape){
+  .site{--hd:74px}
+  .site .header.std-size{--hm:1px}
+  .site .header.std-menu{padding:0 4%}
+  .site .header.std-menu>a{top:auto}
+  .site .header.std-menu nav{height:100dvh;padding:80px 28px 24px;display:grid;grid-template-columns:1fr 1fr;column-gap:32px;align-content:start}
+  .site .header.std-menu nav a{padding:10px 0;font-size:18px}
+}

@@ -1,6 +1,7 @@
 'use client';
 import {useEffect, useRef} from 'react';
 import type {CSSProperties} from 'react';
+import {LANDSCAPE, useLandscape} from './landscape';
 import {piecePath} from './puzzle';
 import './services-strip.css';
 
@@ -25,17 +26,19 @@ const TUNE = {
 // Phones run the same animation with bigger pieces (64vw, in the css; number and text scale with them): the row slides so the piece
 // that is landing is always the one in view, and each one rests a moment so it can be read.
 const PHONE = {...TUNE, length: 300, stagger: 0.6, hold: 0.1, dx: 48, dy: 120, lock: 0.8};
-const W = 200, H = W * TUNE.ratio;
+const W = 200;
 const edges = (i: number, n: number) => ({l: i ? (i % 2 ? 1 : -1) : 0, r: i < n - 1 ? (i % 2 ? 1 : -1) : 0});
 
 // `as`: h2 on Home, h1 on the Services page where it is the page title.
 export function ServicesStrip({items, as: Title = 'h2'}: {items: Service[]; as?: 'h1' | 'h2'}) {
   const root = useRef<HTMLElement>(null);
+  // phones held sideways: the phone animation with wide, low pieces
+  const wide = useLandscape(), H = W * (wide ? .5 : TUNE.ratio), tab = W * (wide ? .075 : TUNE.tab);
 
   useEffect(() => {
     const sec = root.current;
     if (!sec) return;
-    const motion = matchMedia('(prefers-reduced-motion: no-preference)'), phone = matchMedia('(max-width: 760px)');
+    const motion = matchMedia('(prefers-reduced-motion: no-preference)'), phone = matchMedia(`(max-width: 760px), ${LANDSCAPE}`);
     const stick = sec.querySelector<HTMLElement>('.sv-stick')!;
     const row = sec.querySelector<HTMLElement>('.sv-row')!;
     const pcs = Array.from(sec.querySelectorAll<HTMLElement>('.sv-piece'));
@@ -101,7 +104,7 @@ export function ServicesStrip({items, as: Title = 'h2'}: {items: Service[]; as?:
           {items.map(([title, body], i) => (
             <li key={title} className="sv-piece" style={{aspectRatio: `${W}/${H}`}}>
               <svg className="sv-shape" viewBox={`0 0 ${W} ${H}`} aria-hidden="true" focusable="false">
-                <path d={piecePath(W, H, edges(i, items.length), W * TUNE.tab)} />
+                <path d={piecePath(W, H, edges(i, items.length), tab)} />
               </svg>
               <div className="sv-text">
                 <span className="sv-num">{String(i + 1).padStart(2, '0')}</span>

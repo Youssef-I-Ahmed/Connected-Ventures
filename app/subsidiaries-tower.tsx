@@ -3,6 +3,7 @@ import {useEffect, useRef} from 'react';
 import type {CSSProperties} from 'react';
 import * as THREE from 'three';
 import {Alexandria} from 'next/font/google';
+import {LANDSCAPE} from './landscape';
 import './subsidiaries-tower.css';
 
 /*
@@ -121,7 +122,7 @@ export function SubsidiariesTower() {
     Object.assign(key.shadow.camera, {left: -6, right: 6, top: 6, bottom: -6});
     key.shadow.bias = -.0006; key.shadow.normalBias = .02; key.shadow.radius = 6; scene.add(key);
 
-    const isPhone = () => innerWidth <= 760;
+    const landscape = matchMedia(LANDSCAPE), isPhone = () => innerWidth <= 760 && !landscape.matches;
     let phone = isPhone(), cells: Cell[] = [], meshes: THREE.Mesh[] = [], build = 0;
     let dead = false, raf = 0, cur = -1;
     const mouse = {x: 0, y: 0}, tilt = {x: 0, y: 0};
@@ -166,7 +167,8 @@ export function SubsidiariesTower() {
       const vh = 20 * Math.tan(camera.fov * Math.PI / 360), vw = vh * camera.aspect;
       const fx = phone ? 0 : vw * .21, fy = phone ? -vh * .06 : vh * .05;           // where the lifted piece floats
       const big = phone ? vw * .62 : Math.min(vh * .44, vw * .27), low = big * .8;   // piece size: lifted, in the stack
-      const cell = phone ? Math.min(vw * .46, vh * .175) : Math.min(vw * .215, vh * .3); // piece size in the wall
+      const side = landscape.matches; // a phone held sideways: the wall locks beside the title, not under it
+      const cell = phone ? Math.min(vw * .46, vh * .175) : side ? Math.min(vw * .145, vh * .4) : Math.min(vw * .215, vh * .3); // piece size in the wall
       const cols = phone ? 2 : 4, rows = phone ? 4 : 2;
       E.set(-.1 + tilt.y * .12, -.3 + tilt.x * .18, .04); focus.setFromEuler(E);
       E.set(tilt.y * .05, tilt.x * .07, 0); wall.setFromEuler(E);
@@ -175,7 +177,7 @@ export function SubsidiariesTower() {
         let y: number, z: number, s: number;
         if (d >= 0) { y = mix(fy, fy - big * .74, t) - Math.max(0, d - 1) * big * .17; z = mix(.9, 0, t); s = mix(big, low, t); q.slerpQuaternions(focus, lying, t); }
         else { y = mix(fy, vh * .5 + big * 1.1, t); z = mix(.9, 1.6, t); s = big; q.slerpQuaternions(focus, lying, t * .8); }
-        const c = cells[i], wx = (c.i - (cols - 1) / 2) * cell, wy = ((rows - 1) / 2 - c.j) * cell - vh * .055;
+        const c = cells[i], wx = (c.i - (cols - 1) / 2) * cell + (side ? vw * .185 : 0), wy = ((rows - 1) / 2 - c.j) * cell - (side ? 0 : vh * .055);
         m.position.set(mix(fx, wx, u), mix(y, wy, u), mix(z, 0, u) + Math.sin(u * Math.PI) * .9);
         m.quaternion.copy(q).slerp(wall, u); m.scale.setScalar(mix(s, cell, u));
       });

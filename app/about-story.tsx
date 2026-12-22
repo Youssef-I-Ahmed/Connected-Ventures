@@ -2,6 +2,7 @@
 import {useEffect, useRef} from 'react';
 import * as THREE from 'three';
 import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.js';
+import {useLandscape} from './landscape';
 import {piecePath, gridEdges} from './puzzle';
 import './about-story.css';
 import data from './design-data.json';
@@ -11,11 +12,11 @@ import data from './design-data.json';
   infinity printed across it. Load: pieces fly in and lock. Scroll: the board
   comes to the middle and splits in two, each half turns over (Mission on one
   back, Vision on the other), then the halves lock into one board.
+  On a phone held sideways the board is 6x2, so each half is wide enough for its text.
   All copy is the Figma text (design-data.json), word for word.
 */
 const T = (s: string) => data.about.find(t => t.text.startsWith(s))!.text;
 const ABOUT = T('As the business'), MISSION = T('To bring together'), VISION = T('To make successful');
-const COLS = 4, ROWS = 3;
 const SCREENS = 4; // extra scroll, in screens
 
 const c01 = (x: number) => Math.min(1, Math.max(0, x));
@@ -52,6 +53,7 @@ type Piece = {
 };
 
 export function AboutStory() {
+  const low = useLandscape(); // rebuilds the board when the phone turns
   const root = useRef<HTMLElement>(null), stage = useRef<HTMLDivElement>(null), canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -60,6 +62,7 @@ export function AboutStory() {
     const A = q('.s-about')!, Mi = q('.s-mission'), V = q('.s-vision');
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches, M = reduce ? 0 : 1;
     const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
+    const COLS = low ? 6 : 4, ROWS = low ? 2 : 3, HALF = COLS / 2;
     let raf = 0, dead = false;
 
     let renderer: THREE.WebGLRenderer;
@@ -78,16 +81,16 @@ export function AboutStory() {
     scene.add(new THREE.AmbientLight(0x3a2519, 0.6));
 
     /* the printed picture */
-    const pic = document.createElement('canvas'); pic.width = 2048; pic.height = 1536;
+    const pic = document.createElement('canvas'); pic.width = 2048; pic.height = Math.round(2048 * ROWS / COLS);
     const g = pic.getContext('2d')!, tex = new THREE.CanvasTexture(pic);
     tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; tex.repeat.set(1 / COLS, 1 / ROWS);
     const paint = (img?: HTMLImageElement) => {
       const W = pic.width, H = pic.height, grd = g.createRadialGradient(W * .5, H * .45, 50, W * .5, H * .5, W * .7);
       grd.addColorStop(0, '#f4efe9'); grd.addColorStop(1, '#d6cabe'); g.fillStyle = grd; g.fillRect(0, 0, W, H);
       for (let i = 0; i < 2400; i++) { g.fillStyle = `rgba(80,50,30,${Math.random() * .035})`; g.fillRect(Math.random() * W, Math.random() * H, 2 + Math.random() * 3, 2 + Math.random() * 3); }
-      if (img) { const w = W * .78, h = w * (43.15 / 88.88); g.drawImage(img, (W - w) / 2, (H - h) / 2 - H * .03, w, h); }
+      if (img) { const w = low ? H * 1.36 : W * .78, h = w * (43.15 / 88.88); g.drawImage(img, (W - w) / 2, (H - h) / 2 - H * (low ? .06 : .03), w, h); }
       g.fillStyle = '#7a5340'; g.font = '700 46px Inter, Arial, sans-serif'; g.textAlign = 'center';
-      (g as CanvasRenderingContext2D & {letterSpacing: string}).letterSpacing = '14px'; g.fillText('CONNECTIONS THAT EMPOWER', W / 2, H * .86); tex.needsUpdate = true;
+      (g as CanvasRenderingContext2D & {letterSpacing: string}).letterSpacing = '14px'; g.fillText('CONNECTIONS THAT EMPOWER', W / 2, H * (low ? .92 : .86)); tex.needsUpdate = true;
     };
     paint();
     const logo = new Image(); logo.onload = () => !dead && paint(logo); logo.src = '/assets/logo.svg';
@@ -110,22 +113,23 @@ export function AboutStory() {
       geo.clearGroups();
       geo.addGroup(cap.start, split - cap.start, 2); geo.addGroup(split, cap.start + cap.count - split, 0); geo.addGroup(sides.start, sides.count, 1);
       const top = new THREE.MeshPhysicalMaterial({map: tex, roughness: .55, metalness: .05, clearcoat: .25, emissive: 0xb07a55, emissiveIntensity: 0});
-      const back = new THREE.MeshPhysicalMaterial({color: c < 2 ? 0x2b1b15 : 0xc4b1a1, roughness: .7, metalness: .05, emissive: 0xb07a55, emissiveIntensity: 0});
-      const m = new THREE.Mesh(geo, [top, sideOf[c < 2 ? 0 : 1], back]); m.castShadow = m.receiveShadow = true; m.userData.i = i; board.add(m);
+      const back = new THREE.MeshPhysicalMaterial({color: c < HALF ? 0x2b1b15 : 0xc4b1a1, roughness: .7, metalness: .05, emissive: 0xb07a55, emissiveIntensity: 0});
+      const m = new THREE.Mesh(geo, [top, sideOf[c < HALF ? 0 : 1], back]); m.castShadow = m.receiveShadow = true; m.userData.i = i; board.add(m);
       const home = new THREE.Vector3(cx - COLS / 2, cy - ROWS / 2, 0);
       return {
-        m, top, back, home, d: rnd(), half: c < 2 ? 0 : 1, hover: 0, k: home.length(),
+        m, top, back, home, d: rnd(), half: c < HALF ? 0 : 1, hover: 0, k: home.length(),
         fly: new THREE.Vector3(R(-7, 7), R(-5, 5), R(-4, 6)),
         rot: new THREE.Euler(R(-.9, .9), R(-.9, .9), R(-1.4, 1.4)),
       };
     });
 
     /* layout */
-    let W = 1, H = 1, mob = false, fit = {y: 2.3, s: .82};
+    let W = 1, H = 1, mob = false, fit = {y: 2.3, s: .82}, view = {w: 1, h: 1};
     const resize = () => {
-      W = box.clientWidth; H = box.clientHeight; mob = innerWidth < 860;
+      W = box.clientWidth; H = box.clientHeight; mob = !low && innerWidth < 860;
       renderer.setSize(W, H, false); camera.aspect = W / H;
-      camera.position.z = 15 / Math.min(1, mob ? camera.aspect * 1.5 : camera.aspect / 1.55); camera.updateProjectionMatrix();
+      camera.position.z = low ? 7.5 : 15 / Math.min(1, mob ? camera.aspect * 1.5 : camera.aspect / 1.55); camera.updateProjectionMatrix();
+      view.h = 2 * camera.position.z * Math.tan(camera.fov * Math.PI / 360); view.w = view.h * camera.aspect; // what the camera sees, in scene units
       // phones: when the copy leaves too little room above it, the board shrinks and centres between header and title
       fit = {y: 2.3, s: .82};
       const top = W * .2, free = A.offsetTop - 10 - top, tall = W * .47; // tall: the board's height on screen at .82
@@ -143,20 +147,20 @@ export function AboutStory() {
     const REST = {fx: -.42, fy: -.32};
     /** scroll position (0..1) -> scene + copy */
     const drive = (p: number) => {
-      const home = {x: mob ? 0 : 2.5, y: mob ? fit.y : 0, s: mob ? fit.s : 1.25};
+      const home = low ? {x: view.w * .315, y: -view.h * .06, s: Math.min(view.w * .28 / COLS, view.h * .3)} : {x: mob ? 0 : 2.5, y: mob ? fit.y : 0, s: mob ? fit.s : 1.25};
       Object.assign(S, home, REST, {glow: 0, calm: 0, gap: 0, flip0: 0, flip1: 0, tight: 0});
       const mid = ss(seg(p, .06, .28)), f0 = ss(seg(p, .26, .46)), f1 = ss(seg(p, .5, .7)), lock = Math.pow(seg(p, .72, .82), 2.5);
-      const big = mob ? 2.45 : 2;
+      const big = low ? Math.min(view.w * .92 / COLS, view.h * .84 / ROWS) : mob ? 2.45 : 2;
       S.s = mix(home.s, big, mid); S.x = mix(home.x, 0, mid); S.y = mix(home.y, 0, mid);
       if (mob) S.x = mix(mix(0, big * 1.02, mid), -big * 1.02, ss(seg(p, .5, .66)));
       S.fx = mix(REST.fx, 0, mid); S.fy = mix(REST.fy, 0, mid); S.calm = mid;
-      S.gap = mid * (1 - lock) * (mob ? .12 : .2); S.flip0 = f0; S.flip1 = f1; S.tight = mid;
+      S.gap = mid * (1 - lock) * (low || mob ? .12 : .2); S.flip0 = f0; S.flip1 = f1; S.tight = mid;
       S.glow = seg(p, .81, .83) * (1 - seg(p, .84, .92)) * .6;
       show(A, 1, seg(p, .05, .15)); show(Mi, seg(p, .42, .54), 0); show(V, seg(p, .66, .78), 0);
     };
 
-    const t0 = performance.now(); let last = t0, p = -1;
     const scrollP = () => { const r = hero.getBoundingClientRect(); return c01(-r.top / Math.max(1, r.height - innerHeight)); };
+    const t0 = performance.now() - (scrollP() > .02 ? 9e3 : 0); let last = t0, p = -1; // turned mid-story: no second entrance
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
       if (hero.getBoundingClientRect().bottom < 0) return;
@@ -190,7 +194,7 @@ export function AboutStory() {
       // copy sits on the turned halves, so it stays sharp, selectable text
       const unit = H / (2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(16)));
       [Mi!, V!].forEach((el, h) => {
-        const cx = S.x + (h ? 1 : -1) * (1 + S.gap) * S.s, wide = 2 * S.s * unit, high = 3 * S.s * unit;
+        const cx = S.x + (h ? 1 : -1) * (HALF / 2 + S.gap) * S.s, wide = HALF * S.s * unit, high = ROWS * S.s * unit;
         el.style.setProperty('--u', S.s * unit + 'px'); el.style.width = wide + 'px'; el.style.height = high + 'px';
         el.style.transform = `translate(${W / 2 + cx * unit - wide / 2}px,${H / 2 - S.y * unit - high / 2}px)`;
       });
@@ -203,7 +207,7 @@ export function AboutStory() {
       pieces.forEach(q => { q.m.geometry.dispose(); q.top.dispose(); q.back.dispose(); }); sideOf.forEach(x => x.dispose());
       tex.dispose(); pmrem.dispose(); renderer.dispose();
     };
-  }, []);
+  }, [low]);
 
   const step = (k: string, H: 'h1' | 'h2', title: string, body: string) => (
     <div className={`hz-step s-${k}`}>
@@ -214,7 +218,7 @@ export function AboutStory() {
   return (
     <section ref={root} id="about" className="hz" style={{height: `${(SCREENS + 1) * 100}svh`}} aria-label="About, mission and vision">
       <div className="hz-stage" ref={stage}>
-        <canvas className="hz-gl" ref={canvasRef} aria-hidden="true" />
+        <canvas key={low ? 'low' : 'full'} className="hz-gl" ref={canvasRef} aria-hidden="true" />
         {step('about', 'h1', 'About', ABOUT)}
         {step('mission', 'h2', 'Mission', MISSION)}
         {step('vision', 'h2', 'Vision', VISION)}
