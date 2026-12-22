@@ -19,15 +19,15 @@ const COMPANIES = [
   ['Identity', '#c08f22'], ['Potential', '#4c3c70'],
 ] as const;
 
-// Replace '#' with the real page once there is one. An icon with no link at all is not shown.
+// Without a link the icon is shown but isn't clickable; fill in href to turn it on.
 const SOCIAL: {name: string; href: string; icon: ReactNode}[] = [
-  {name: 'Instagram', href: '#', icon: <g fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4.2" /><circle cx="17.2" cy="6.8" r=".6" fill="currentColor" /></g>},
-  {name: 'LinkedIn', href: '#', icon: <path fill="currentColor" d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5ZM3 9.75h4V21H3V9.75Zm6.5 0h3.8v1.6c.6-1 1.9-1.9 3.7-1.9 3.6 0 4.5 2.2 4.5 5.4V21h-4v-5.5c0-1.5-.3-2.7-1.9-2.7s-2.1 1.2-2.1 2.7V21h-4V9.75Z" />},
+  {name: 'Instagram', href: '', icon: <g fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4.2" /><circle cx="17.2" cy="6.8" r=".6" fill="currentColor" /></g>},
+  {name: 'LinkedIn', href: '', icon: <path fill="currentColor" d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5ZM3 9.75h4V21H3V9.75Zm6.5 0h3.8v1.6c.6-1 1.9-1.9 3.7-1.9 3.6 0 4.5 2.2 4.5 5.4V21h-4v-5.5c0-1.5-.3-2.7-1.9-2.7s-2.1 1.2-2.1 2.7V21h-4V9.75Z" />},
   {name: 'Facebook', href: '', icon: <path fill="currentColor" d="M13.7 22v-8.5h2.9l.5-3.5h-3.4V7.8c0-1 .4-1.8 1.9-1.8h1.7V2.9c-.4-.1-1.4-.2-2.5-.2-2.7 0-4.6 1.6-4.6 4.7V10h-3v3.5h3V22h3.5Z" />},
 ];
 
 const WORD = 'CONNECTED VENTURES';
-const TONES = ['#33201a', '#8a7b74']; // the logo's two browns
+const TONES = ['#8a7b74', '#33201a']; // the logo's two browns: solid at rest, second tone on hover
 const CYCLE = 8, SWEEP = 3, NAME = .45; // seconds, standards section 9
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 
@@ -83,7 +83,8 @@ function startWordmark(footer: HTMLElement) {
     whole = drawWord(TONES[0]);
     const second = drawWord(TONES[1]);
     const cols = innerWidth <= 760 ? 20 : 26, rows = 2;
-    const top = pad - H * .02, w = W / cols, h = H * 1.04 / rows, tab = Math.min(w, h) * .26, margin = tab * 1.4 + 3;
+    // a little wider than the text box: negative letter-spacing lets the last S overhang it
+    const top = pad - H * .02, w = (W + H * .06) / cols, h = H * 1.04 / rows, tab = Math.min(w, h) * .26, margin = tab * 1.4 + 3;
     const across = (i: number, j: number) => (i * 7 + j * 5 + i * j) % 3 ? 1 : -1, down = (i: number) => (i * 5 + 2) % 3 ? 1 : -1;
     pieces = Array.from({length: cols * rows}, (_, n) => {
       const i = n % cols, j = Math.floor(n / cols), x = pad + i * w, y = top + j * h;
@@ -212,7 +213,6 @@ export function SiteFooter() {
     return () => { ro.disconnect(); removeEventListener('resize', fit); stop?.(); };
   }, []);
 
-  const social = SOCIAL.filter(s => s.href);
   const toTop = () => scrollTo({top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
 
   return (
@@ -224,7 +224,14 @@ export function SiteFooter() {
             <div className="ft-id"><img src="/assets/logo.svg" alt="" /><h2>Connected Ventures</h2></div>
             <p className="ft-tag">CONNECTIONS THAT EMPOWER.</p>
             <a className="ft-group" href="https://www.connected.group" target="_blank" rel="noopener noreferrer">Part of Connected Group<svg viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3.5 8.5l5-5M4.5 3.5h4v4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg></a>
-            {social.length > 0 && <div className="ft-social">{social.map(s => <a key={s.name} href={s.href} aria-label={s.name} {...(s.href === '#' ? {} : {target: '_blank', rel: 'noopener noreferrer'})}><svg viewBox="0 0 24 24" aria-hidden="true">{s.icon}</svg></a>)}</div>}
+            <div className="ft-social">
+              {SOCIAL.map(({name, href, icon}) => {
+                const svg = <svg viewBox="0 0 24 24" aria-hidden="true">{icon}</svg>;
+                return href
+                  ? <a key={name} href={href} aria-label={name} target="_blank" rel="noopener noreferrer">{svg}</a>
+                  : <span key={name} role="img" aria-label={name}>{svg}</span>;
+              })}
+            </div>
           </div>
           <div className="ft-col ft-companies">
             <h3>Sister Companies</h3>

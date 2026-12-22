@@ -17,7 +17,7 @@
 .ft-group{display:inline-flex;align-items:center;gap:6px;margin-top:calc(14*var(--ft));font-size:calc(14.9*var(--ft));font-weight:600;line-height:1.45;color:var(--brown)}
 .ft-group svg{width:calc(12*var(--ft));height:calc(12*var(--ft));transition:translate .3s cubic-bezier(.2,.8,.2,1)}
 .ft-social{display:flex;gap:calc(16*var(--ft));margin-top:calc(40*var(--ft))}
-.ft-social a{width:calc(50*var(--ft));height:calc(50*var(--ft));padding:calc(12*var(--ft));border-radius:50%;background:var(--brown);color:var(--bg);transition:transform .3s cubic-bezier(.34,1.56,.64,1)}
+.ft-social>*{width:calc(50*var(--ft));height:calc(50*var(--ft));padding:calc(12*var(--ft));border-radius:50%;background:var(--brown);color:var(--bg);transition:transform .3s cubic-bezier(.34,1.56,.64,1)}
 .ft-social svg{display:block;width:100%;height:100%}
 .ft-col{padding-top:calc(7*var(--ft));font-size:calc(14.9*var(--ft));line-height:1.45;letter-spacing:-.005em}
 .ft-col h3{font-size:inherit;font-weight:600;margin-bottom:calc(19*var(--ft))}
@@ -31,7 +31,7 @@
 .ft-bar button{padding:.5em .9em;border:1px solid currentColor;border-radius:999px;background:none;color:inherit;line-height:1.25;cursor:pointer;transition:background .25s,color .25s}
 .ft-word{position:relative;width:calc(1177*var(--fu));margin:0 auto;padding:calc(10*var(--fu)) 0 calc(18*var(--fu))}
 /* 98 gives CONNECTED VENTURES the same width as CONNECTED GROUP at 117 */
-.ft-word p{width:max-content;margin:0 auto;font:800 calc(98*var(--fu))/.82 var(--font-display),sans-serif;letter-spacing:-.035em;white-space:nowrap;user-select:none}
+.ft-word p{width:max-content;margin:0 auto;font:800 calc(98*var(--fu))/.82 var(--font-display),sans-serif;letter-spacing:-.035em;white-space:nowrap;color:#8a7b74;user-select:none}
 .ft.std-word .ft-word{width:auto}
 /* same letter size as CONNECTED GROUP (117); the word is 11.86em wide, so 8.09vw keeps it inside 96% of the screen */
 .ft.std-word .ft-word p{font-size:min(calc(117*var(--fu)),8.09vw)}
@@ -56,7 +56,7 @@
   input,textarea{cursor:text}
   .ft-companies a:hover{color:var(--c);font-weight:800}
   .ft-group:hover svg{translate:2px -2px}
-  .ft-social a:hover{transform:scale(1.1)}
+  .ft-social>:hover{transform:scale(1.1)}
   .ft-bar button:hover{background:var(--brown);color:var(--bg)}
 }
 
@@ -71,7 +71,7 @@
   .ft-group{font-size:max(10px,calc(8.3*var(--fm)));margin-top:calc(6*var(--fm));white-space:nowrap;gap:3px}
   .ft-group svg{width:8px;height:8px}
   .ft-social{gap:calc(8*var(--fm));margin-top:calc(14*var(--fm))}
-  .ft-social a{width:calc(26*var(--fm));height:calc(26*var(--fm));padding:calc(6*var(--fm))}
+  .ft-social>*{width:calc(26*var(--fm));height:calc(26*var(--fm));padding:calc(6*var(--fm))}
   .ft-col{padding-top:0;font-size:max(10px,calc(8.3*var(--fm)))}
   .ft-col h3{margin-bottom:calc(10*var(--fm))}
   .ft-col li+li{margin-top:calc(4*var(--fm))}
