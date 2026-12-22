@@ -1,0 +1,45 @@
+/* Why Us page: the 3D pieces (see why-us-pieces.tsx) */
+/* --page-bg also colours the puzzle tabs that hang over the footer, so it is the colour of the last section */
+.site.page-why-us{--page-bg:var(--brown);background:var(--brown)}
+.wp{--wp-ease:cubic-bezier(.23,1,.32,1);position:relative;height:calc(100svh + 430vh)}
+.wp-why{background:var(--paper);color:var(--brown)}
+.wp-frame{background:var(--brown);color:var(--paper)}
+.wp-stick{position:sticky;top:0;height:100svh;overflow:clip}
+.wp canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+.wp-cols{position:relative;z-index:1;width:min(1240px,90%);height:100%;margin:auto;padding-top:40px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:clamp(30px,5vw,80px);align-items:center}
+.wp-slot{aspect-ratio:720/520;width:100%;max-height:76svh;pointer-events:none}
+.wp h1,.wp h2{font-size:clamp(38px,4.38vw,63px);font-weight:700;letter-spacing:-.04em;line-height:1.08;margin:0;text-transform:uppercase}
+.wp-lead{font-size:clamp(16px,1.5vw,22px);line-height:1.4;text-transform:uppercase;margin:18px 0 0;max-width:34em}
+.wp-lead b{white-space:nowrap}
+.wp-list{display:grid;list-style:none;margin:clamp(36px,8svh,84px) 0 0;padding:0}
+.wp-list li{grid-area:1/1;opacity:0;visibility:hidden;transform:translateY(22px);transition:opacity .25s,transform .55s var(--wp-ease),visibility 0s .25s}
+.wp-list li.is-past{transform:translateY(-22px)}
+.wp-list li.is-on{opacity:1;visibility:visible;transform:none;transition:opacity .4s .12s,transform .6s .08s var(--wp-ease),visibility 0s}
+.wp-num{display:block;color:#cf9672;font-size:clamp(26px,2.5vw,36px);font-weight:700;letter-spacing:-.03em;line-height:1;margin-bottom:.5em}
+.wp-list h3{font-size:clamp(24px,2.7vw,40px);font-weight:700;letter-spacing:-.03em;line-height:1.1;margin:0;text-transform:uppercase;text-wrap:balance}
+.wp-list p{font-size:clamp(16px,1.35vw,20px);line-height:1.5;margin:.6em 0 0;max-width:26em;color:#5b4a43}
+.wp-frame .wp-list p{color:#ebe6e1c4}
+
+@media (max-width:760px){
+  .wp{height:calc(100svh + 380vh)}
+  .wp-cols{width:88%;grid-template-columns:1fr;align-content:start;gap:0;padding-top:104px}
+  .wp-text{display:contents}
+  .wp-lead{font-size:14.5px;margin-top:10px}
+  .wp-slot{order:1;margin:22px 0;max-height:40svh}
+  .wp-list{order:2;margin:0}
+}
+
+/* reduced motion or no WebGL: nothing pins and every item shows */
+.wp.is-flat{height:auto}
+.is-flat .wp-stick{position:relative;height:auto}
+.is-flat .wp-cols{height:auto;padding:130px 0 80px}
+.is-flat canvas,.is-flat .wp-slot{display:none}
+.is-flat .wp-list{gap:26px}
+.is-flat .wp-list li{grid-area:auto;opacity:1;visibility:visible;transform:none}
+@media (prefers-reduced-motion:reduce){
+  .wp{height:auto}
+  .wp-stick{position:relative;height:auto}
+  .wp-cols{height:auto;padding:130px 0 80px}
+  .wp-list{gap:26px}
+  .wp-list li{grid-area:auto;opacity:1;visibility:visible;transform:none}
+}
