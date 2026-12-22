@@ -7,7 +7,6 @@ import './hero-scroll.css';
 
 const FRAME_COUNT = 144;
 const MAX_CANVAS_PIXELS = 3_000_000;
-const HANDOVER = .1; // last stretch of the scroll, where the plain building gives way to the finished photo
 const SHADOW_ROOM = 40; // around a panel's shadow, in photo pixels
 // [Start of the word's motion, how far it settles ahead of the last panel].
 const HEADLINE_TIMING = [[.43, .07], [.55, .035], [.50, 0]] as const;
@@ -53,6 +52,33 @@ function cutPanel(photo: CanvasImageSource, lift: number, piece: typeof landscap
   return {...piece, outline, image, shadow, x, y};
 }
 
+function cutReveal(
+  plate: CanvasImageSource,
+  [plateX, plateY]: readonly [number, number],
+  panel: ReturnType<typeof cutPanel>,
+  guard: number,
+) {
+  const margin = guard * 3;
+  const x = panel.x - margin, y = panel.y - margin;
+  const image = document.createElement('canvas');
+  image.width = panel.image.width + margin * 2;
+  image.height = panel.image.height + margin * 2;
+  const ctx = image.getContext('2d')!;
+  ctx.translate(-x, -y);
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = guard * 2;
+  ctx.shadowColor = '#000';
+  ctx.shadowBlur = guard * 1.4;
+  // The guard covers photographic edges that extend past the traced panel.
+  // Blend its margin into the original photo to avoid circular cutout lines.
+  ctx.fill(panel.outline);
+  ctx.stroke(panel.outline);
+  ctx.shadowColor = 'transparent';
+  ctx.globalCompositeOperation = 'source-in';
+  ctx.drawImage(plate, plateX, plateY);
+  return {image, x, y};
+}
+
 export function HeroScroll() {
   const root = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -89,7 +115,10 @@ export function HeroScroll() {
       }
       if (request !== revision) return;
 
-      const panels = scene.pieces.map(piece => cutPanel(photo, isPortrait ? 4 : 8, piece));
+      const panels = scene.pieces.map(piece => {
+        const panel = cutPanel(photo, isPortrait ? 4 : 8, piece);
+        return {...panel, reveal: cutReveal(plate, scene.plateOrigin, panel, isPortrait ? 12 : 24)};
+      });
       const assembledAt = Math.max(...panels.map(panel => panel.pose[4]));
       let frame = -1, raf = 0;
       let active = false;
@@ -127,18 +156,20 @@ export function HeroScroll() {
         ctx!.drawImage(photo, 0, 0);
 
         if (t < assembledAt) {
-          // The plate hides the finished building completely, so no trace of it shows
-          // between the loose panels. It fades out only once they are nearly in place.
-          ctx!.globalAlpha = smoothstep(clamp((assembledAt - t) / HANDOVER));
-          ctx!.drawImage(plate, scene.plateOrigin[0], scene.plateOrigin[1]);
-          ctx!.globalAlpha = 1;
-
           const positions = panels.map(panel => {
             const [x, y, angle, start, finish] = panel.pose;
             const progress = clamp((t - start) / (finish - start));
             const loose = 1 - smoothstep(progress);
             return {panel, loose, x, y, angle};
           });
+          // Only reveal the areas behind panels that have moved. When one lands,
+          // its immediate surroundings return to the original photo with it.
+          for (const {panel: {reveal}, loose} of positions) {
+            if (!loose) continue;
+            ctx!.globalAlpha = smoothstep(clamp(loose / .08));
+            ctx!.drawImage(reveal.image, reveal.x, reveal.y);
+          }
+          ctx!.globalAlpha = 1;
           positions.sort((a, b) => a.loose - b.loose);
           for (const {panel, loose, x, y, angle} of positions) {
             const [cx, cy] = panel.pivot;
