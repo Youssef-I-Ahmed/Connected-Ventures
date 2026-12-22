@@ -7,6 +7,7 @@ import './hero-scroll.css';
 
 const FRAME_COUNT = 144;
 const MAX_CANVAS_PIXELS = 3_000_000;
+const HANDOVER = .1; // last stretch of the scroll, where the plain building gives way to the finished photo
 const SHADOW_ROOM = 40; // around a panel's shadow, in photo pixels
 // [Start of the word's motion, how far it settles ahead of the last panel].
 const HEADLINE_TIMING = [[.43, .07], [.55, .035], [.50, 0]] as const;
@@ -52,22 +53,6 @@ function cutPanel(photo: CanvasImageSource, lift: number, piece: typeof landscap
   return {...piece, outline, image, shadow, x, y};
 }
 
-function maskBackplate(plate: ImageBitmap | HTMLImageElement, [x, y]: readonly [number, number], panels: ReturnType<typeof cutPanel>[]) {
-  const layer = document.createElement('canvas');
-  layer.width = plate.width;
-  layer.height = plate.height;
-  const ctx = layer.getContext('2d')!;
-  const facade = new Path2D();
-  panels.forEach(panel => facade.addPath(panel.outline));
-
-  // Hidden areas need a fill once the cladding moves. The windows, landscaping,
-  // and sky beside the cladding must always come from the registered photo.
-  ctx.translate(-x, -y);
-  ctx.clip(facade);
-  ctx.drawImage(plate, x, y);
-  return layer;
-}
-
 export function HeroScroll() {
   const root = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -105,7 +90,6 @@ export function HeroScroll() {
       if (request !== revision) return;
 
       const panels = scene.pieces.map(piece => cutPanel(photo, isPortrait ? 4 : 8, piece));
-      const backdrop = maskBackplate(plate, scene.plateOrigin, panels);
       const assembledAt = Math.max(...panels.map(panel => panel.pose[4]));
       let frame = -1, raf = 0;
       let active = false;
@@ -143,7 +127,11 @@ export function HeroScroll() {
         ctx!.drawImage(photo, 0, 0);
 
         if (t < assembledAt) {
-          ctx!.drawImage(backdrop, scene.plateOrigin[0], scene.plateOrigin[1]);
+          // The plate hides the finished building completely, so no trace of it shows
+          // between the loose panels. It fades out only once they are nearly in place.
+          ctx!.globalAlpha = smoothstep(clamp((assembledAt - t) / HANDOVER));
+          ctx!.drawImage(plate, scene.plateOrigin[0], scene.plateOrigin[1]);
+          ctx!.globalAlpha = 1;
 
           const positions = panels.map(panel => {
             const [x, y, angle, start, finish] = panel.pose;
