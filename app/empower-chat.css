@@ -21,6 +21,7 @@
 .ec-talk.is-animated .ec-b.is-in{transition:opacity .35s,transform .9s var(--ec-ease)}
 
 @media (max-width:760px){
+  .ec{padding-top:56px}
   .ec-b{width:88%}.ec-ask{width:94%}
   .ec-ask h2{font-size:clamp(28px,8.4vw,38px)}
   .ec-ans:nth-child(3){margin-left:6%}.ec-ans:nth-child(4){margin-left:12%}

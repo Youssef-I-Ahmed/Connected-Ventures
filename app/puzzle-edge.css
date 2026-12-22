@@ -17,7 +17,7 @@
 }
 @keyframes pz-lock{from{transform:translateY(100%)}to{transform:none}}
 
-@media (max-width:760px){.pz-seam{--pz-w:50%;--pz-h:24px}}
+@media (max-width:760px){.pz-seam{--pz-w:50%;--pz-h:24px}.pz-seam.is-line{--pz-w:189px;--pz-h:18px}} /* the line keeps its 420:40 shape, or gaps open between the tiles */
 
 /* the hairline seam replaces the footer's straight top border */
 .pz-seam.is-line+footer{border-top:0}

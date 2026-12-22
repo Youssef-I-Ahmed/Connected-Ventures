@@ -38,7 +38,7 @@ export function EmpowerChat({title, items}: {title: string; items: string[][]}) 
       talk.classList.add('is-animated');
       seen = new IntersectionObserver(es => es.forEach(e => {
         if (e.isIntersecting || e.boundingClientRect.top < 0) { e.target.classList.add('is-in'); seen!.unobserve(e.target); }
-      }), {rootMargin: '0px 0px -22% 0px'});
+      }), {rootMargin: innerWidth <= 760 ? '0px 0px 40px 0px' : '0px 0px -22% 0px'});
       bubbles.forEach(b => seen!.observe(b));
     }
     return () => { size.disconnect(); seen?.disconnect(); talk.classList.remove('is-animated'); };

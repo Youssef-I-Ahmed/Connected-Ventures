@@ -20,7 +20,11 @@ const TUNE = {
   dx: 31,          // fly-in distance, vw
   dy: 163,         // up / down offset, px
   rot: 16,         // start rotation, deg
+  lock: 1,         // share of its flight after which a piece counts as locked and turns brown
 };
+// Phones run the same animation with bigger pieces (72vw, in the css): the row slides so the piece
+// that is landing is always the one in view, and each one rests a moment so it can be read.
+const PHONE = {...TUNE, length: 300, stagger: 0.6, hold: 0.1, dx: 48, dy: 120, lock: 0.8};
 const W = 200, H = W * TUNE.ratio;
 const edges = (i: number, n: number) => ({l: i ? (i % 2 ? 1 : -1) : 0, r: i < n - 1 ? (i % 2 ? 1 : -1) : 0});
 
@@ -31,29 +35,37 @@ export function ServicesStrip({items, as: Title = 'h2'}: {items: Service[]; as?:
   useEffect(() => {
     const sec = root.current;
     if (!sec) return;
-    const motion = matchMedia('(prefers-reduced-motion: no-preference) and (min-width: 761px)');
+    const motion = matchMedia('(prefers-reduced-motion: no-preference)'), phone = matchMedia('(max-width: 760px)');
+    const stick = sec.querySelector<HTMLElement>('.sv-stick')!;
     const row = sec.querySelector<HTMLElement>('.sv-row')!;
     const pcs = Array.from(sec.querySelectorAll<HTMLElement>('.sv-piece'));
     const n = pcs.length;
     let cur = -1, raf = 0, visible = false;
 
     const progress = () => {
-      const r = sec.getBoundingClientRect(), span = r.height - innerHeight;
+      const r = sec.getBoundingClientRect(), span = r.height - stick.offsetHeight;
       return Math.min(1, Math.max(0, -r.top / Math.max(1, span)));
     };
     const render = (p: number) => {
-      const q = Math.min(1, p / (1 - TUNE.hold));
+      const T = phone.matches ? PHONE : TUNE;
+      const q = Math.min(1, p / (1 - T.hold));
       const total = pcs.reduce((a, el) => a + el.offsetWidth, 0);
-      row.style.transform = `translateX(${-Math.max(0, total - row.clientWidth) * q}px)`;
-      const k = q * (n - 1 + TUNE.stagger) + 1e-6;
+      const over = Math.max(0, total - row.clientWidth), w = pcs[0].offsetWidth;
+      let shift = over * q;
+      const k = q * (n - 1 + T.stagger) + 1e-6;
       let last = -1;
       pcs.forEach((el, i) => {
-        const t = Math.min(1, Math.max(0, (k - i) / TUNE.stagger));
-        const e = 1 - Math.pow(1 - t, TUNE.ease), u = 1 - e, s = i % 2 ? -1 : 1;
-        el.style.transform = `translate(${u * TUNE.dx}vw,${u * TUNE.dy * s}px) rotate(${-u * TUNE.rot * s}deg)`;
-        el.classList.toggle('is-locked', t >= 1);
-        if (t >= 1) last = i;
+        const t = Math.min(1, Math.max(0, (k - i) / T.stagger));
+        const e = 1 - Math.pow(1 - t, T.ease), u = 1 - e, s = i % 2 ? -1 : 1;
+        el.style.transform = `translate(${u * T.dx}vw,${u * T.dy * s}px) rotate(${-u * T.rot * s}deg)`;
+        el.classList.toggle('is-locked', t >= T.lock);
+        if (t >= T.lock) last = i;
+        if (phone.matches) { // centre piece i while it lands
+          const at = Math.min(over, Math.max(0, w * i - (row.clientWidth - w) / 2));
+          shift = i ? shift + (at - shift) * e : at;
+        }
       });
+      row.style.transform = `translateX(${-shift}px)`;
       pcs.forEach((el, i) => el.classList.toggle('is-current', i === last));
     };
     const loop = () => {
@@ -76,12 +88,13 @@ export function ServicesStrip({items, as: Title = 'h2'}: {items: Service[]; as?:
     addEventListener('scroll', onScroll, {passive: true});
     addEventListener('resize', onScroll);
     motion.addEventListener('change', reset);
+    phone.addEventListener('change', onScroll);
     reset();
-    return () => { io.disconnect(); cancelAnimationFrame(raf); removeEventListener('scroll', onScroll); removeEventListener('resize', onScroll); motion.removeEventListener('change', reset); };
+    return () => { io.disconnect(); cancelAnimationFrame(raf); removeEventListener('scroll', onScroll); removeEventListener('resize', onScroll); motion.removeEventListener('change', reset); phone.removeEventListener('change', onScroll); };
   }, []);
 
   return (
-    <section ref={root} className="sv" aria-labelledby="sv-title" style={{'--sv-length': `${TUNE.length}vh`} as CSSProperties}>
+    <section ref={root} className="sv" aria-labelledby="sv-title" style={{'--sv-length': `${TUNE.length}vh`, '--sv-length-phone': `${PHONE.length}vh`} as CSSProperties}>
       <div className="sv-stick">
         <Title id="sv-title" className="sv-title">Services</Title>
         <ol className="sv-row">

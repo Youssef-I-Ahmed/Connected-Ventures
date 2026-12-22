@@ -17,16 +17,21 @@
 .sv-text p{font-size:5.6cqw;line-height:1.45;margin:0;color:#5b4a43;transition:color .5s cubic-bezier(.23,1,.32,1)}
 .sv-piece.is-current .sv-text p{color:#ebe6e1c0}
 
+/* phones: the same pinned row, one big piece in view at a time */
 @media (max-width:760px){
-  .sv-stick{width:88%;padding:70px 0 80px}
-  .sv-row{display:grid;gap:10px}
-  .sv-piece{aspect-ratio:auto!important;margin:0}
-  .sv-shape{display:none}
-  .sv-text{position:static;flex-direction:row;align-items:flex-start;gap:18px;padding:22px;border-radius:14px;background:#d7d3cf;border:1px solid var(--edge)}
-  .sv-num{font-size:30px;min-width:46px}
-  .sv-text h3{font-size:14px;margin-bottom:6px}
-  .sv-text p{font-size:15px}
-}
+  .sv.is-animated{height:calc(100svh + var(--sv-length-phone))}
+  .sv.is-animated .sv-stick{width:88%;height:100svh;padding:72px 0 16px}
+  .sv.is-animated .sv-piece{flex-basis:min(72vw,44svh)}
 
-/* on the Services page this section is first: clear the phone header */
-@media (max-width:760px){.page-services .sv-stick{padding-top:118px}}
+  /* reduced motion: a plain list */
+  .sv:not(.is-animated) .sv-stick{width:88%;padding:70px 0 80px}
+  .page-services .sv:not(.is-animated) .sv-stick{padding-top:118px}
+  .sv:not(.is-animated) .sv-row{display:grid;gap:10px}
+  .sv:not(.is-animated) .sv-piece{aspect-ratio:auto!important;margin:0}
+  .sv:not(.is-animated) .sv-shape{display:none}
+  .sv:not(.is-animated) .sv-text{position:static;flex-direction:row;align-items:flex-start;gap:18px;padding:22px;border-radius:14px;background:#d7d3cf;border:1px solid var(--edge)}
+  .sv:not(.is-animated) .sv-text>div{flex:1}
+  .sv:not(.is-animated) .sv-num{font-size:30px;min-width:46px}
+  .sv:not(.is-animated) .sv-text h3{font-size:14px;margin-bottom:6px}
+  .sv:not(.is-animated) .sv-text p{font-size:15px}
+}
