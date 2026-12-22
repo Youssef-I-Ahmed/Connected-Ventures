@@ -155,9 +155,11 @@ const mobileRight = band([
 export const landscapeScene = {
   photo: '/assets/hero.webp', plate: '/assets/hero-backdrop-landscape.webp',
   width: 2560, height: 1440, plateOrigin: [959, 273] as const, pieces: [...desktopLeft, ...desktopRight],
+  roofDetail: 'M1400 604 C1427 605 1454 610 1468 614 C1491 620 1506 644 1517 661 L1517 692 L1499 712 L1400 712 Z',
 };
 
 export const portraitScene = {
   photo: '/assets/hero-vertical.webp', plate: '/assets/hero-backdrop-portrait.webp',
   width: 900, height: 1592, plateOrigin: [77, 654] as const, pieces: [...mobileLeft, ...mobileRight],
+  roofDetail: 'M303 810 C319 811 334 815 344 821 C354 826 364 839 370 850 L374 873 L350 883 L303 876 Z',
 };

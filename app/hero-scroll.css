@@ -59,33 +59,27 @@
   font-size: clamp(23px, 3.4vw, 66px);
 }
 
+.hs-headline-word {
+  position: relative;
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.hs-headline-chunk {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  .has-title-assembly.assembly-ready:not(.assembly-complete) .hs-title-piece {
-    display: inline-block;
-    transform-origin: center 65%;
-    transform: translate(
-      calc(var(--word-x) * var(--word-loose, 0)),
-      calc(var(--word-y) * var(--word-loose, 0))
-    ) rotate(calc(var(--word-angle) * var(--word-loose, 0)));
+  .assembly-ready .hs-headline[data-scrambled] .hs-headline-text {
+    visibility: hidden;
   }
-}
 
-.hs-title-piece:nth-of-type(1) {
-  --word-x: -.27em;
-  --word-y: -.15em;
-  --word-angle: -2.8deg;
-}
-
-.hs-title-piece:nth-of-type(2) {
-  --word-x: -.04em;
-  --word-y: .09em;
-  --word-angle: 2.1deg;
-}
-
-.hs-title-piece:nth-of-type(3) {
-  --word-x: .30em;
-  --word-y: -.06em;
-  --word-angle: -2.3deg;
+  .assembly-ready .hs-headline[data-scrambled] .hs-headline-chunk {
+    visibility: visible;
+  }
 }
 
 .hero-scroll .hs-copy p {

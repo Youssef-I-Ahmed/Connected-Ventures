@@ -3,13 +3,12 @@
 import Link from 'next/link';
 import {useEffect, useRef} from 'react';
 import {landscapeScene, portraitScene, PORTRAIT} from './hero-assembly-art';
+import {HeroHeadline, prepareHeroHeadline} from './hero-headline';
 import './hero-scroll.css';
 
 const FRAME_COUNT = 144;
 const MAX_CANVAS_PIXELS = 3_000_000;
 const SHADOW_ROOM = 40; // around a panel's shadow, in photo pixels
-// [Start of the word's motion, how far it settles ahead of the last panel].
-const HEADLINE_TIMING = [[.43, .07], [.55, .035], [.50, 0]] as const;
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 const smoothstep = (t: number) => t * t * (3 - 2 * t);
 
@@ -57,6 +56,7 @@ function cutReveal(
   [plateX, plateY]: readonly [number, number],
   panel: ReturnType<typeof cutPanel>,
   guard: number,
+  roofDetail: Path2D,
 ) {
   const margin = guard * 3;
   const x = panel.x - margin, y = panel.y - margin;
@@ -76,6 +76,14 @@ function cutReveal(
   ctx.shadowColor = 'transparent';
   ctx.globalCompositeOperation = 'source-in';
   ctx.drawImage(plate, plateX, plateY);
+  // Keep the photographed parapet where it meets the glass tower.
+  ctx.globalCompositeOperation = 'destination-out';
+  ctx.shadowColor = '#000';
+  ctx.shadowBlur = guard * .85;
+  // Paint only the soft matte. The filled path sits outside the tile.
+  ctx.translate(-4000, 0);
+  ctx.shadowOffsetX = 4000;
+  ctx.fill(roofDetail);
   return {image, x, y};
 }
 
@@ -92,8 +100,9 @@ export function HeroScroll() {
     const compact = matchMedia(PORTRAIT);
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     // Keep the bookmarked building-only version available for review.
-    const titlePieces = new URLSearchParams(window.location.search).get('v') === '2'
-      ? [] : Array.from(section.querySelectorAll<HTMLElement>('.hs-title-piece'));
+    const animateTitle = new URLSearchParams(window.location.search).get('v') !== '2';
+    const heading = section.querySelector<HTMLHeadingElement>('.hs-headline')!;
+    const tagline = section.querySelector<HTMLElement>('.hs-copy p')!;
     const ctx = surface.getContext('2d', {alpha: false});
     if (!ctx) return;
 
@@ -115,13 +124,16 @@ export function HeroScroll() {
       }
       if (request !== revision) return;
 
+      const roofDetail = new Path2D(scene.roofDetail);
       const panels = scene.pieces.map(piece => {
         const panel = cutPanel(photo, isPortrait ? 4 : 8, piece);
-        return {...panel, reveal: cutReveal(plate, scene.plateOrigin, panel, isPortrait ? 12 : 24)};
+        return {...panel, reveal: cutReveal(plate, scene.plateOrigin, panel, isPortrait ? 12 : 24, roofDetail)};
       });
+      const title = animateTitle ? prepareHeroHeadline(heading, sceneElement!, tagline) : undefined;
       const assembledAt = Math.max(...panels.map(panel => panel.pose[4]));
       let frame = -1, raf = 0;
       let active = false;
+      let scrollProgress = 0;
 
       const draw = () => {
         raf = 0;
@@ -130,7 +142,6 @@ export function HeroScroll() {
           // Image loading can finish after a visitor has already reached Services.
           if (bounds.bottom <= 0 || bounds.top >= innerHeight) return;
           section!.classList.add('has-assembly');
-          if (titlePieces.length) section!.classList.add('has-title-assembly');
           active = true;
         }
 
@@ -141,6 +152,8 @@ export function HeroScroll() {
         const width = Math.round(stageWidth * ratio), height = Math.round(stageHeight * ratio);
         const travel = Math.max(1, section!.offsetHeight - stageHeight);
         const progress = clamp(-bounds.top / travel);
+        scrollProgress = progress;
+        title?.draw(progress);
         const next = Math.round(progress * (FRAME_COUNT - 1));
         if (next === frame && surface!.width === width && surface!.height === height) return;
         if (surface!.width !== width) surface!.width = width;
@@ -193,19 +206,21 @@ export function HeroScroll() {
           }
         }
 
-        titlePieces.forEach((word, index) => {
-          const [start, lead] = HEADLINE_TIMING[index];
-          const progress = clamp((t - start) / (assembledAt - lead - start));
-          word.style.setProperty('--word-loose', String(1 - smoothstep(progress)));
-        });
         cue.current?.style.setProperty('--assembly-progress', String(t));
         section!.classList.toggle('assembly-complete', t >= assembledAt);
         section!.classList.add('assembly-ready');
       };
 
       const schedule = () => { if (!raf) raf = requestAnimationFrame(draw); };
-      const observer = new ResizeObserver(schedule);
+      const measure = () => {
+        title?.measure();
+        title?.draw(scrollProgress);
+        schedule();
+      };
+      const observer = new ResizeObserver(measure);
       observer.observe(sceneElement!);
+      observer.observe(heading);
+      void document.fonts.ready.then(() => { if (request === revision) measure(); });
       window.addEventListener('scroll', schedule, {passive: true});
       window.addEventListener('resize', schedule, {passive: true});
       schedule();
@@ -214,8 +229,8 @@ export function HeroScroll() {
         window.removeEventListener('scroll', schedule);
         window.removeEventListener('resize', schedule);
         cancelAnimationFrame(raf);
-        section!.classList.remove('has-assembly', 'has-title-assembly', 'assembly-ready', 'assembly-complete');
-        titlePieces.forEach(word => word.style.removeProperty('--word-loose'));
+        section!.classList.remove('has-assembly', 'assembly-ready', 'assembly-complete');
+        title?.clear();
       };
     }
 
@@ -237,11 +252,7 @@ export function HeroScroll() {
       <div ref={stage} className="hero hs-stage">
         <canvas ref={canvas} className="hs-canvas" aria-hidden="true" />
         <div className="hero-copy hs-copy">
-          <h1>
-            <span className="hs-title-piece">CONNECTIONS</span><br />
-            <span className="hs-title-piece">THAT</span>{' '}
-            <span className="hs-title-piece">EMPOWER.</span>
-          </h1>
+          <HeroHeadline />
           <p>CONNECTING THE PIECES OF SUCCESS!</p>
           <Link className="pill" href="/contact">Get Started</Link>
         </div>
