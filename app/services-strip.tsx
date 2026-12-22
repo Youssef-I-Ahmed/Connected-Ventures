@@ -1,12 +1,14 @@
 'use client';
 import {useEffect, useRef} from 'react';
 import type {CSSProperties} from 'react';
+import {liftInTurn} from './lift';
 import {LANDSCAPE, useLandscape} from './landscape';
 import {piecePath} from './puzzle';
 import './services-strip.css';
 
 // "Services", on Home and at the top of the Services page: the section pins and the five puzzle pieces fly in one after
 // another, each locking into the one before it. The newest locked piece turns brown.
+// A locked piece under the mouse lifts out and takes the brown; every 8 seconds one does it by itself (lift.ts).
 // Numbers tuned by Yousef in _site-proposals/services-idea2-lab.html.
 type Service = [title: string, body: string];
 
@@ -43,7 +45,8 @@ export function ServicesStrip({items, as: Title = 'h2'}: {items: Service[]; as?:
     const row = sec.querySelector<HTMLElement>('.sv-row')!;
     const pcs = Array.from(sec.querySelectorAll<HTMLElement>('.sv-piece'));
     const n = pcs.length;
-    let cur = -1, raf = 0, visible = false;
+    let cur = -1, raf = 0, visible = false, newest = -1;
+    const lift = liftInTurn(sec, pcs, el => el.classList.contains('is-locked'));
 
     const progress = () => {
       const r = sec.getBoundingClientRect(), span = r.height - stick.offsetHeight;
@@ -70,6 +73,7 @@ export function ServicesStrip({items, as: Title = 'h2'}: {items: Service[]; as?:
       });
       row.style.transform = `translateX(${-shift}px)`;
       pcs.forEach((el, i) => el.classList.toggle('is-current', i === last));
+      if (last !== newest) { newest = last; lift.restart(); }
     };
     const loop = () => {
       raf = 0;
@@ -93,7 +97,7 @@ export function ServicesStrip({items, as: Title = 'h2'}: {items: Service[]; as?:
     motion.addEventListener('change', reset);
     phone.addEventListener('change', onScroll);
     reset();
-    return () => { io.disconnect(); cancelAnimationFrame(raf); removeEventListener('scroll', onScroll); removeEventListener('resize', onScroll); motion.removeEventListener('change', reset); phone.removeEventListener('change', onScroll); };
+    return () => { lift.stop(); io.disconnect(); cancelAnimationFrame(raf); removeEventListener('scroll', onScroll); removeEventListener('resize', onScroll); motion.removeEventListener('change', reset); phone.removeEventListener('change', onScroll); };
   }, []);
 
   return (
@@ -103,14 +107,16 @@ export function ServicesStrip({items, as: Title = 'h2'}: {items: Service[]; as?:
         <ol className="sv-row">
           {items.map(([title, body], i) => (
             <li key={title} className="sv-piece" style={{aspectRatio: `${W}/${H}`}}>
-              <svg className="sv-shape" viewBox={`0 0 ${W} ${H}`} aria-hidden="true" focusable="false">
-                <path d={piecePath(W, H, edges(i, items.length), tab)} />
-              </svg>
-              <div className="sv-text">
-                <span className="sv-num">{String(i + 1).padStart(2, '0')}</span>
-                <div>
-                  <h3>{title}</h3>
-                  <p>{body}</p>
+              <div className="sv-lift">
+                <svg className="sv-shape" viewBox={`0 0 ${W} ${H}`} aria-hidden="true" focusable="false">
+                  <path d={piecePath(W, H, edges(i, items.length), tab)} />
+                </svg>
+                <div className="sv-text">
+                  <span className="sv-num">{String(i + 1).padStart(2, '0')}</span>
+                  <div>
+                    <h3>{title}</h3>
+                    <p>{body}</p>
+                  </div>
                 </div>
               </div>
             </li>

@@ -1,10 +1,12 @@
 'use client';
 import {useEffect, useRef} from 'react';
+import {liftInTurn} from './lift';
 import {piecePath} from './puzzle';
 import './empower-chat.css';
 
 // Services page, "Who do we empower, you ask?": the question is a dark bubble and the
 // three answers come in under it, each one a puzzle piece locking into the one above.
+// The one under the mouse lifts out, and every 8 seconds one does it by itself (lift.ts).
 // Without JS or with reduced motion everything is simply there.
 export function EmpowerChat({title, items}: {title: string; items: string[][]}) {
   const root = useRef<HTMLDivElement>(null);
@@ -41,14 +43,15 @@ export function EmpowerChat({title, items}: {title: string; items: string[][]}) 
       }), {rootMargin: innerWidth <= 760 ? '0px 0px 40px 0px' : '0px 0px -22% 0px'});
       bubbles.forEach(b => seen!.observe(b));
     }
-    return () => { size.disconnect(); seen?.disconnect(); talk.classList.remove('is-animated'); };
+    const lift = liftInTurn(talk, bubbles, b => b.classList.contains('is-in'));
+    return () => { lift.stop(); size.disconnect(); seen?.disconnect(); talk.classList.remove('is-animated'); };
   }, []);
 
   return (
     <section className="ec" aria-labelledby="ec-title">
       <div ref={root} className="ec-talk">
-        <div className="ec-b ec-ask"><Shape /><h2 id="ec-title">{title}</h2></div>
-        {items.map(([name, body]) => <div key={name} className="ec-b ec-ans"><Shape /><h3>{name}</h3><p>{body}</p></div>)}
+        <div className="ec-b ec-ask"><div className="ec-lift"><Shape /><h2 id="ec-title">{title}</h2></div></div>
+        {items.map(([name, body]) => <div key={name} className="ec-b ec-ans"><div className="ec-lift"><Shape /><h3>{name}</h3><p>{body}</p></div></div>)}
       </div>
     </section>
   );

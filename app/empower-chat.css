@@ -2,12 +2,15 @@
 .ec{--ec-ease:cubic-bezier(.23,1,.32,1);padding:clamp(90px,9vw,140px) 0 clamp(110px,11vw,170px);overflow-x:clip}
 .ec-talk{position:relative;width:min(1000px,88%);margin:auto;display:flex;flex-direction:column}
 .ec-b{position:relative;width:62%}
-.ec-b>svg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible}
-.ec-b>:not(svg){position:relative}
-.ec-ask{align-self:flex-end;width:72%;padding:clamp(34px,4.6vw,62px) clamp(28px,4vw,56px);color:var(--paper);z-index:1}
+.ec-lift{position:relative;transition:transform .5s cubic-bezier(.6,0,.8,.4)}
+.ec-lift>svg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible}
+.ec-lift>:not(svg){position:relative}
+.ec-ask{align-self:flex-end;width:72%;color:var(--paper)}
+.ec-ask .ec-lift{padding:clamp(34px,4.6vw,62px) clamp(28px,4vw,56px)}
 .ec-ask path{fill:var(--brown)}
 .ec-ask h2{font-size:clamp(34px,4.38vw,63px);font-weight:700;letter-spacing:-.04em;line-height:1.08;margin:0;text-wrap:balance}
-.ec-ans{align-self:flex-start;padding:clamp(48px,4.4vw,60px) clamp(28px,3.4vw,46px) clamp(30px,3vw,42px)}
+.ec-ans{align-self:flex-start}
+.ec-ans .ec-lift{padding:clamp(48px,4.4vw,60px) clamp(28px,3.4vw,46px) clamp(30px,3vw,42px)}
 .ec-ans path{fill:#d8cec4}
 .ec-ans:nth-child(3){margin-left:9%}.ec-ans:nth-child(3) path{fill:#cbbcae}
 .ec-ans:nth-child(4){margin-left:18%;color:#fff}.ec-ans:nth-child(4) path{fill:#a06a47}
@@ -18,7 +21,17 @@
 /* bubbles rise and lock one after another */
 .ec-talk.is-animated .ec-b:not(.is-in){opacity:0;transform:translateY(90px) rotate(-5deg)}
 .ec-talk.is-animated .ec-ask:not(.is-in){transform:translateY(90px) rotate(5deg)}
-.ec-talk.is-animated .ec-b.is-in{transition:opacity .35s,transform .9s var(--ec-ease)}
+.ec-talk.is-animated .ec-b.is-in{transition:opacity .35s,transform .9s var(--ec-ease),z-index 0s .5s}
+.ec-talk.is-animated .ec-b.is-in.is-up{transition:opacity .35s,transform .9s var(--ec-ease),z-index 0s}
+
+/* one bubble lifts out and drops back in; .ec-b itself stays put, so the mouse never loses it */
+.ec-b{z-index:0;transition:z-index 0s .5s}
+.ec-ask{z-index:1}
+.ec-talk .ec-b.is-in.is-up{z-index:2}
+.is-in.is-up .ec-lift{transform:translateY(-8px) rotate(-1.4deg) scale(1.045);transition:transform .8s cubic-bezier(.34,1.4,.64,1)}
+.ec-ask.is-in.is-up .ec-lift,.ec-ans:nth-child(3).is-in.is-up .ec-lift{transform:translateY(-8px) rotate(1.4deg) scale(1.045)}
+.ec-lift path{filter:drop-shadow(0 0 0 #33201a00);transition:filter .5s}
+.is-in.is-up .ec-lift path{filter:drop-shadow(0 14px 14px #33201a4d)}
 
 @media (max-width:760px){
   .ec{padding-top:56px}

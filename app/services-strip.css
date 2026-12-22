@@ -17,6 +17,20 @@
 .sv-text p{font-size:5.6cqw;line-height:1.45;margin:0;color:#5b4a43;transition:color .5s cubic-bezier(.23,1,.32,1)}
 .sv-piece.is-current .sv-text p{color:#ebe6e1c0}
 
+/* a locked piece lifts out and takes the brown, then drops back in. The li stays put, so the mouse never loses it */
+.sv-piece{z-index:0;transition:z-index 0s .5s}
+.sv-lift{height:100%;transition:transform .5s cubic-bezier(.6,0,.8,.4)}
+.sv-piece.is-locked.is-up{z-index:1;transition:z-index 0s}
+.is-locked.is-up .sv-lift{transform:translateY(-4.5%) rotate(-2deg) scale(1.07);transition:transform .8s cubic-bezier(.34,1.4,.64,1)}
+.sv-piece:nth-child(even).is-locked.is-up .sv-lift{transform:translateY(-4.5%) rotate(2deg) scale(1.07)}
+.sv-shape path{transition:fill .5s cubic-bezier(.23,1,.32,1),filter .5s}
+.is-locked.is-up .sv-shape path{fill:var(--brown);filter:drop-shadow(0 12px 12px #33201a40)}
+.is-locked.is-up .sv-text{color:var(--paper)}
+.is-locked.is-up .sv-text p{color:#ebe6e1c0}
+.sv-row:has(.is-locked.is-up) .is-current:not(.is-up) .sv-shape path{fill:#d7d3cf}
+.sv-row:has(.is-locked.is-up) .is-current:not(.is-up) .sv-text{color:var(--brown)}
+.sv-row:has(.is-locked.is-up) .is-current:not(.is-up) .sv-text p{color:#5b4a43}
+
 /* phones: the same pinned row, one big piece in view at a time */
 @media (max-width:760px){
   .sv.is-animated{height:calc(100svh + var(--sv-length-phone))}

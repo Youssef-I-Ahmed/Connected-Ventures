@@ -253,7 +253,6 @@ function Stage({acts, items, numbered = false, className, children}: {acts: Act[
     };
   }, [acts]);
 
-  const List = numbered ? 'ol' : 'ul';
   return (
     <section ref={root} className={`wp ${className}`}>
       <div className="wp-stick">
@@ -261,15 +260,15 @@ function Stage({acts, items, numbered = false, className, children}: {acts: Act[
         <div className="wp-cols">
           <div className="wp-text">
             {children}
-            <List className="wp-list">
+            <ol className="wp-list">
               {items.map(([title, body], i) => (
                 <li key={title} className={i ? undefined : 'is-on'}>
                   {numbered && <span className="wp-num">{String(i + 1).padStart(2, '0')}</span>}
-                  <h3>{title}</h3>
+                  <h3>{numbered ? title : `${i + 1}-\u00a0${title}`}</h3>
                   <p>{body}</p>
                 </li>
               ))}
-            </List>
+            </ol>
           </div>
           <div className="wp-slot" />
         </div>

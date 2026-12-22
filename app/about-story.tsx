@@ -1,6 +1,7 @@
 'use client';
 import {useEffect, useRef} from 'react';
 import * as THREE from 'three';
+import {EVERY, OUT} from './lift';
 import {useLandscape} from './landscape';
 import {piecePath, gridEdges} from './puzzle';
 import {createStage, turning} from './stage3d';
@@ -12,12 +13,14 @@ import data from './design-data.json';
   infinity printed across it. Load: pieces fly in and lock. Scroll: the board
   comes to the middle and splits in two, each half turns over (Mission on one
   back, Vision on the other), then the halves lock into one board.
+  Locked, the half under the mouse lifts out, and every EVERY seconds one does it by itself.
   On a phone held sideways the board is 6x2, so each half is wide enough for its text.
   All copy is the Figma text (design-data.json), word for word.
 */
 const T = (s: string) => data.about.find(t => t.text.startsWith(s))!.text;
 const ABOUT = T('As the business'), MISSION = T('To bring together'), VISION = T('To make successful');
 const KEY = 2.9, SKY = 1.6, DARK = '#4b403c'; // light, and the brown of the pieces
+const LIFT = {near: .5, aside: .05, turn: .022}; // a lifted half: scene units, scene units, radians
 const SCREENS = 4; // extra scroll, in screens
 
 const c01 = (x: number) => Math.min(1, Math.max(0, x));
@@ -143,7 +146,31 @@ export function AboutStory() {
     const ro = new ResizeObserver(resize); ro.observe(box); ro.observe(A); resize();
     const ndc = new THREE.Vector2(9, 9), tgt = {x: 0, y: 0}, sm = {x: 0, y: 0}, vl = {x: 0, y: 0}, ray = new THREE.Raycaster();
     const move = (e: PointerEvent) => { ndc.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); tgt.x = ndc.x; tgt.y = ndc.y; };
-    addEventListener('pointermove', move);
+    const leave = () => { ndc.set(9, 9); };
+    addEventListener('pointermove', move); document.documentElement.addEventListener('pointerleave', leave);
+
+    /* Mission and Vision lift out of the board and drop back in */
+    const halves = [{at: 0, v: 0}, {at: 0, v: 0}], spin = new THREE.Quaternion(), spot = new THREE.Vector3(), Z = new THREE.Vector3(0, 0, 1);
+    let clock = 0, turnOf = 0, auto = -1;
+    const liftHalves = (p: number, past: number, unit: number) => {
+      // on an upright phone only one half is on the screen
+      const free = [S.flip0 === 1 && (p < .5 || (p > .83 && !mob)), p > (mob ? .72 : .83)], on = hero.getBoundingClientRect().bottom > H * .6;
+      const px = (ndc.x + 1) / 2 * innerWidth - W / 2, py = (1 - ndc.y) / 2 * innerHeight - box.getBoundingClientRect().top - H / 2;
+      const under = !fine || !on ? -1 : [0, 1].findIndex(h => free[h]
+        && Math.abs(px - (S.x + (h ? 1 : -1) * (HALF / 2 + S.gap) * S.s) * unit) < HALF * S.s * unit / 2 && Math.abs(py + S.y * unit) < ROWS * S.s * unit / 2);
+      if (!M || !on || under >= 0 || !(free[0] || free[1])) { clock = 0; auto = -1; }
+      else {
+        clock += past;
+        if (auto < 0 && clock >= EVERY) { auto = free[turnOf] ? turnOf : 1 - turnOf; turnOf = 1 - auto; clock = 0; }
+        else if (auto >= 0 && clock >= OUT) auto = -1;
+      }
+      halves.forEach((q, h) => {
+        const to = M && free[h] && (under === h || auto === h) ? 1 : 0;
+        for (let left = past; left > 0; left -= .016) { const d = Math.min(left, .016); q.v += ((to - q.at) * 70 - q.v * 13) * d; q.at += q.v * d; }
+        if (q.at < 0) { q.at = 0; q.v = 0; } // it lands on the board
+        if (Math.abs(to - q.at) < .001 && Math.abs(q.v) < .01) { q.at = to; q.v = 0; }
+      });
+    };
 
     const S = {x: 0, y: 0, s: 1, fx: 0, fy: 0, glow: 0, calm: 0, gap: 0, flip0: 0, flip1: 0, tight: 0};
     const REST = {fx: -.42, fy: -.32};
@@ -174,9 +201,11 @@ export function AboutStory() {
       p = p < 0 || reduce ? target : p + (target - p) * (1 - Math.exp(-past * 7));
       if (Math.abs(target - p) < 1e-4) p = target;
       drive(p);
+      const unit = H / (2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(16)));
+      liftHalves(p, past, unit);
       for (const k of ['x', 'y'] as const) { vl[k] += ((tgt[k] - sm[k]) * 80 - vl[k] * 13) * dt; sm[k] += vl[k] * dt; }
       // draw only what changed; while the board just floats, every second frame is enough
-      const state = [p, sm.x, sm.y, ndc.x, ndc.y, W, H, Math.min(t, 3)].map(v => v.toFixed(4)).join(), same = state === still;
+      const state = [p, sm.x, sm.y, ndc.x, ndc.y, W, H, Math.min(t, 3), halves[0].at, halves[1].at].map(v => v.toFixed(4)).join(), same = state === still;
       const resting = pieces.every(q => q.hover < .004 || q.hover > .996);
       still = state; odd = !odd;
       if (same && resting && (S.calm > .999 || !M || odd)) return;
@@ -199,23 +228,30 @@ export function AboutStory() {
           const y = m.position.y;
           m.position.y = y * Math.cos(th); m.position.z += y * Math.sin(th) + Math.sin(th) * .9; m.rotation.x += th;
         }
+        const up = halves[q.half].at, dir = q.half ? 1 : -1;
+        if (up) { // out of the board as one: towards the viewer, a little aside and tilted
+          const cx = dir * (HALF / 2 + S.gap), a = -dir * LIFT.turn * up;
+          m.position.sub(spot.set(cx, 0, 0)).applyAxisAngle(Z, a).add(spot);
+          m.position.x += dir * LIFT.aside * up; m.position.z += LIFT.near * up;
+          m.quaternion.premultiply(spin.setFromAxisAngle(Z, a));
+        }
         m.scale.set(mix(.975, .988, S.tight), mix(.975, .988, S.tight), 1); // hairline gaps so every seam reads
         q.top.emissiveIntensity = S.glow * .25 + q.hover * .12; q.back.emissiveIntensity = S.glow * .2;
       });
       sideOf.forEach((x, h) => { const k = ss(seg(h ? S.flip1 : S.flip0, .5, 1)); x.color.lerpColors(bronze, tone[h], k); });
       // copy sits on the turned halves, so it stays sharp, selectable text
-      const unit = H / (2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(16)));
       [Mi!, V!].forEach((el, h) => {
-        const cx = S.x + (h ? 1 : -1) * (HALF / 2 + S.gap) * S.s, wide = HALF * S.s * unit, high = ROWS * S.s * unit;
+        const up = halves[h].at, dir = h ? 1 : -1, near = camera.position.z / (camera.position.z - LIFT.near * up * S.s);
+        const cx = (S.x + dir * (HALF / 2 + S.gap + LIFT.aside * up) * S.s) * near, cy = S.y * near, wide = HALF * S.s * unit, high = ROWS * S.s * unit;
         el.style.setProperty('--u', S.s * unit + 'px'); el.style.width = wide + 'px'; el.style.height = high + 'px';
-        el.style.transform = `translate(${W / 2 + cx * unit - wide / 2}px,${H / 2 - S.y * unit - high / 2}px)`;
+        el.style.transform = `translate(${W / 2 + cx * unit - wide / 2}px,${H / 2 - cy * unit - high / 2}px) rotate(${dir * LIFT.turn * up}rad) scale(${near})`;
       });
       renderer.render(scene, camera);
       if (A && t < 2.4 && p < .02) show(A, M ? c01((t - .5) / 1.3) : 1, 0);
     };
     raf = requestAnimationFrame(frame);
     return () => {
-      dead = true; cancelAnimationFrame(raf); ro.disconnect(); removeEventListener('pointermove', move);
+      dead = true; cancelAnimationFrame(raf); ro.disconnect(); removeEventListener('pointermove', move); document.documentElement.removeEventListener('pointerleave', leave);
       pieces.forEach(q => { q.m.geometry.dispose(); q.top.dispose(); q.back.dispose(); }); sideOf.forEach(x => x.dispose());
       tex.dispose(); view3d.dispose();
     };
