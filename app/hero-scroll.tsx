@@ -6,7 +6,8 @@ import {landscapeScene, portraitScene, PORTRAIT} from './hero-assembly-art';
 import './hero-scroll.css';
 
 const FRAME_COUNT = 144;
-const MAX_CANVAS_PIXELS = 5_000_000;
+const MAX_CANVAS_PIXELS = 3_000_000;
+const SHADOW_ROOM = 40; // around a panel's shadow, in photo pixels
 // [Start of the word's motion, how far it settles ahead of the last panel].
 const HEADLINE_TIMING = [[.43, .07], [.55, .035], [.50, 0]] as const;
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
@@ -15,10 +16,11 @@ const smoothstep = (t: number) => t * t * (3 - 2 * t);
 function loadImage(src: string) {
   const image = new Image();
   image.src = src;
-  return image.decode().then(() => image);
+  // a bitmap stays decoded, so no frame has to wait for the photo again
+  return image.decode().then(() => createImageBitmap(image)).catch(() => image.decode().then(() => image));
 }
 
-function cutPanel(photo: HTMLImageElement, piece: typeof landscapeScene.pieces[number]) {
+function cutPanel(photo: CanvasImageSource, lift: number, piece: typeof landscapeScene.pieces[number]) {
   const outline = new Path2D(piece.path);
   // The paths contain only absolute coordinates. Counting Bézier control points
   // as well as endpoints gives a conservative crop without flattening the curves.
@@ -34,13 +36,26 @@ function cutPanel(photo: HTMLImageElement, piece: typeof landscapeScene.pieces[n
   ctx.translate(-x, -y);
   ctx.clip(outline);
   ctx.drawImage(photo, x, y, image.width, image.height, x, y, image.width, image.height);
-  return {...piece, outline, image, x, y};
+
+  // The soft shadow is painted once, at a quarter of the size; blurring it again on every frame is slow.
+  const shadow = document.createElement('canvas');
+  shadow.width = Math.ceil((image.width + SHADOW_ROOM * 2) / 4);
+  shadow.height = Math.ceil((image.height + SHADOW_ROOM * 2) / 4);
+  const soft = shadow.getContext('2d')!;
+  soft.scale(.25, .25);
+  soft.translate(SHADOW_ROOM - x - 8000, SHADOW_ROOM - y); // the panel itself stays outside the picture
+  soft.shadowColor = 'rgba(28, 22, 19, .28)';
+  soft.shadowBlur = lift / 4;
+  soft.shadowOffsetX = 2000;
+  soft.shadowOffsetY = lift * .75 / 4;
+  soft.fill(outline);
+  return {...piece, outline, image, shadow, x, y};
 }
 
-function maskBackplate(plate: HTMLImageElement, [x, y]: readonly [number, number], panels: ReturnType<typeof cutPanel>[]) {
+function maskBackplate(plate: ImageBitmap | HTMLImageElement, [x, y]: readonly [number, number], panels: ReturnType<typeof cutPanel>[]) {
   const layer = document.createElement('canvas');
-  layer.width = plate.naturalWidth;
-  layer.height = plate.naturalHeight;
+  layer.width = plate.width;
+  layer.height = plate.height;
   const ctx = layer.getContext('2d')!;
   const facade = new Path2D();
   panels.forEach(panel => facade.addPath(panel.outline));
@@ -81,7 +96,7 @@ export function HeroScroll() {
       const isPortrait = compact.matches;
       const scene = isPortrait ? portraitScene : landscapeScene;
 
-      let photo: HTMLImageElement, plate: HTMLImageElement;
+      let photo: ImageBitmap | HTMLImageElement, plate: ImageBitmap | HTMLImageElement;
       try {
         [photo, plate] = await Promise.all([loadImage(scene.photo), loadImage(scene.plate)]);
       } catch {
@@ -89,7 +104,7 @@ export function HeroScroll() {
       }
       if (request !== revision) return;
 
-      const panels = scene.pieces.map(piece => cutPanel(photo, piece));
+      const panels = scene.pieces.map(piece => cutPanel(photo, isPortrait ? 4 : 8, piece));
       const backdrop = maskBackplate(plate, scene.plateOrigin, panels);
       const assembledAt = Math.max(...panels.map(panel => panel.pose[4]));
       let frame = -1, raf = 0;
@@ -147,12 +162,11 @@ export function HeroScroll() {
             if (lift > .15) {
               // The bronze edge is drawn behind the photo and disappears on contact.
               ctx!.translate(lift * .33, lift);
+              ctx!.globalAlpha = loose;
+              ctx!.drawImage(panel.shadow, panel.x - SHADOW_ROOM, panel.y - SHADOW_ROOM, panel.shadow.width * 4, panel.shadow.height * 4);
+              ctx!.globalAlpha = 1;
               ctx!.fillStyle = 'rgba(46, 33, 27, .9)';
-              ctx!.shadowColor = 'rgba(28, 22, 19, .28)';
-              ctx!.shadowBlur = lift * scale;
-              ctx!.shadowOffsetY = lift * scale * .75;
               ctx!.fill(panel.outline);
-              ctx!.shadowColor = 'transparent';
               ctx!.translate(-lift * .33, -lift);
             }
             ctx!.drawImage(panel.image, panel.x, panel.y);
@@ -199,6 +213,8 @@ export function HeroScroll() {
 
   return (
     <section ref={root} className="hero-scroll">
+      <link rel="preload" as="image" href={portraitScene.photo} media={PORTRAIT} fetchPriority="high" />
+      <link rel="preload" as="image" href={landscapeScene.photo} media={`not all and ${PORTRAIT}`} fetchPriority="high" />
       <div ref={stage} className="hero hs-stage">
         <canvas ref={canvas} className="hs-canvas" aria-hidden="true" />
         <div className="hero-copy hs-copy">

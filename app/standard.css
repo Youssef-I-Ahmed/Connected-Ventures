@@ -47,3 +47,6 @@
 html:has(.std-menu[data-menu]){overflow:hidden}
 }
 @media(prefers-reduced-motion:reduce){.site .header.std-hide,.site .header.std-menu nav,.site .header.std-menu nav a{transition:none!important}}
+
+/* a solid nav has nothing to blur, and blurring a moving page costs a lot of drawing */
+@media(min-width:768px){.site .header.std-hide[data-solid] nav{backdrop-filter:none;-webkit-backdrop-filter:none}}

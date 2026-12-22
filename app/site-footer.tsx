@@ -9,8 +9,8 @@ import './site-footer.css';
 // Footer built to SITE-STANDARDS.md sections 5 to 9. The page lifts off it like a
 // piece coming unlocked, and the big wordmark breaks into the logo's two-tone
 // puzzle wherever the cursor passes.
-const display = Alexandria({subsets: ['latin'], weight: '800', variable: '--font-display', display: 'swap'});
-const text = Inter({subsets: ['latin'], variable: '--font-footer', display: 'swap'});
+const display = Alexandria({subsets: ['latin'], weight: '800', variable: '--font-display', display: 'swap', preload: false});
+const text = Inter({subsets: ['latin'], variable: '--font-footer', display: 'swap', preload: false});
 
 // Every sister company except this one; Connected Group has its own link under the tagline.
 const COMPANIES = [

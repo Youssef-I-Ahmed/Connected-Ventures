@@ -140,7 +140,7 @@
   }
 
   .hero-scroll .hs-stage {
-    background-image: url('/assets/hero-vertical.jpg');
+    background-image: url('/assets/hero-vertical.webp');
     background-position: center;
     align-items: flex-start;
     padding: clamp(92px, 13svh, 148px) 6% 42px;

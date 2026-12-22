@@ -2,6 +2,7 @@
 import {useEffect, useRef} from 'react';
 import type {ReactNode} from 'react';
 import * as THREE from 'three';
+import {createStage, turning} from './stage3d';
 import './why-us-pieces.css';
 
 /*
@@ -132,10 +133,10 @@ function side(pts: THREE.Vector2[], x0: number, y0: number, ux: number, uy: numb
   for (let i = 0; i <= 20; i++) { const a = mix(from, to, i / 20); P(.5 + Math.cos(a) * R, (c + Math.sin(a) * R) * out); }
   for (let i = 5; i >= 0; i--) neck(i / 6, 1);
 }
-/** Piece geometries by their edges. Knobs change size in 16 steps, so most frames reuse one that exists. */
+/** Piece geometries by their edges. Knobs change size in 10 steps, so most frames reuse one that exists. */
 function geometryCache() {
   const made = new Map<string, THREE.ExtrudeGeometry>();
-  const step = (v: number) => { const k = Math.round(Math.abs(v) * 16) / 16; return k < .3 ? 0 : Math.sign(v) * k; };
+  const step = (v: number) => { const k = Math.round(Math.abs(v) * 10) / 10; return k < .3 ? 0 : Math.sign(v) * k; };
   return {
     get(edges: number[]) {
       const [t, r, b, l] = edges.map(step), id = [t, r, b, l].join();
@@ -162,19 +163,17 @@ function Stage({acts, items, numbered = false, className, children}: {acts: Act[
     const sec = root.current!, stick = sec.querySelector<HTMLElement>('.wp-stick')!, slot = sec.querySelector<HTMLElement>('.wp-slot')!;
     const canvas = sec.querySelector('canvas')!, list = Array.from(sec.querySelectorAll<HTMLElement>('.wp-list li'));
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let renderer: THREE.WebGLRenderer | undefined;
-    try { renderer = new THREE.WebGLRenderer({canvas, antialias: true, alpha: true}); }
+    const key = new THREE.DirectionalLight('#fff6ec', 1.75);
+    let view3d: ReturnType<typeof createStage>;
+    try { view3d = createStage(canvas, {light: key}); }
     catch { sec.classList.add('is-flat'); return; }
-    const gl = renderer;
-    gl.setPixelRatio(Math.min(2, devicePixelRatio));
-    gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFSoftShadowMap;
+    const gl = view3d.gl;
     const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(32, 1, .1, 60);
     camera.position.z = 10;
     scene.add(new THREE.HemisphereLight('#ffffff', '#d8c8bb', 1.75));
-    const key = new THREE.DirectionalLight('#fff6ec', 1.75);
-    key.position.set(-3, 6, 7); key.castShadow = true; key.shadow.mapSize.set(2048, 2048);
+    key.position.set(-3, 6, 7);
     Object.assign(key.shadow.camera, {left: -6, right: 6, top: 6, bottom: -6});
-    key.shadow.bias = -.0006; key.shadow.normalBias = .02; key.shadow.radius = 6; scene.add(key);
+    key.shadow.bias = -.0006; key.shadow.normalBias = .02; key.shadow.radius = 2.2; scene.add(key);
 
     const board = new THREE.Group(), shapes = geometryCache(), built = acts.map(build), n = built.length;
     scene.add(board);
@@ -190,7 +189,7 @@ function Stage({acts, items, numbered = false, className, children}: {acts: Act[
     ghost.add(new THREE.Mesh(slab, haze), new THREE.LineSegments(rims, line)); board.add(ghost);
 
     const white = new THREE.Color('#ffffff'), to = new THREE.Color(), mouse = {x: 0, y: 0}, tilt = {x: 0, y: 0};
-    let cur = calm ? 1 : -1, shown = -1, raf = 0;
+    let cur = calm ? 1 : -1, shown = -1, raf = 0, ready = false, gone = false, drawn = false;
 
     const draw = (p: number) => {
       const q = Math.min(p * n, n - 1e-4), i = Math.floor(q), f = q - i, end = i === n - 1;
@@ -214,13 +213,15 @@ function Stage({acts, items, numbered = false, className, children}: {acts: Act[
         haze.opacity = hint * .14; line.opacity = hint * .8;
         ghost.scale.setScalar(a.size); ghost.position.set((cols + 1 - a.mid[0]) * a.size, (a.mid[1] - 2) * a.size, 0);
       }
-      gl.render(scene, camera);
+      if (ready) { gl.render(scene, camera); drawn = true; }
     };
 
     const target = () => { const r = sec.getBoundingClientRect(); return calm ? 1 : clamp(-r.top / Math.max(1, r.height - innerHeight)); };
     const near = () => { const r = sec.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; };
-    const loop = () => {
+    const loop = (now: number) => {
       raf = 0;
+      if (turning() && drawn) { kick(); return; }
+      view3d.pace(now);
       const at = target(); cur = cur < 0 ? at : cur + (at - cur) * .16; if (Math.abs(at - cur) < 4e-4) cur = at;
       tilt.x += (mouse.x - tilt.x) * .08; tilt.y += (mouse.y - tilt.y) * .08;
       draw(cur);
@@ -243,11 +244,12 @@ function Stage({acts, items, numbered = false, className, children}: {acts: Act[
       mouse.x = e.clientX / innerWidth * 2 - 1; mouse.y = e.clientY / innerHeight * 2 - 1; kick();
     };
     const ro = new ResizeObserver(resize); ro.observe(slot); ro.observe(stick);
+    view3d.ready(scene, camera).then(() => { if (!gone) { ready = true; draw(Math.max(0, cur)); kick(); } });
     addEventListener('scroll', kick, {passive: true}); addEventListener('pointermove', move, {passive: true});
     return () => {
-      cancelAnimationFrame(raf); ro.disconnect(); removeEventListener('scroll', kick); removeEventListener('pointermove', move);
+      gone = true; cancelAnimationFrame(raf); ro.disconnect(); removeEventListener('scroll', kick); removeEventListener('pointermove', move);
       shapes.dispose(); pieces.forEach(({face, rim}) => { face.dispose(); rim.dispose(); });
-      [slab, rims, haze, line].forEach(x => x.dispose()); gl.dispose();
+      [slab, rims, haze, line].forEach(x => x.dispose()); view3d.dispose();
     };
   }, [acts]);
 

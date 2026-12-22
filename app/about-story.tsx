@@ -1,9 +1,9 @@
 'use client';
 import {useEffect, useRef} from 'react';
 import * as THREE from 'three';
-import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.js';
 import {useLandscape} from './landscape';
 import {piecePath, gridEdges} from './puzzle';
+import {createStage, turning} from './stage3d';
 import './about-story.css';
 import data from './design-data.json';
 
@@ -17,6 +17,7 @@ import data from './design-data.json';
 */
 const T = (s: string) => data.about.find(t => t.text.startsWith(s))!.text;
 const ABOUT = T('As the business'), MISSION = T('To bring together'), VISION = T('To make successful');
+const KEY = 2.9, SKY = 1.6, DARK = '#4b403c'; // light, and the brown of the pieces
 const SCREENS = 4; // extra scroll, in screens
 
 const c01 = (x: number) => Math.min(1, Math.max(0, x));
@@ -48,7 +49,7 @@ function show(el: HTMLElement | null, i: number, o: number) { // i: 0..1 in, o: 
 }
 
 type Piece = {
-  m: THREE.Mesh; top: THREE.MeshPhysicalMaterial; back: THREE.MeshPhysicalMaterial; home: THREE.Vector3; d: number; half: number;
+  m: THREE.Mesh; top: THREE.MeshLambertMaterial; back: THREE.MeshLambertMaterial; home: THREE.Vector3; d: number; half: number;
   hover: number; fly: THREE.Vector3; rot: THREE.Euler;  k: number;
 };
 
@@ -65,17 +66,16 @@ export function AboutStory() {
     const COLS = low ? 6 : 4, ROWS = low ? 2 : 3, HALF = COLS / 2;
     let raf = 0, dead = false;
 
-    let renderer: THREE.WebGLRenderer;
-    try { renderer = new THREE.WebGLRenderer({canvas, antialias: true, alpha: true}); }
+    const key = new THREE.DirectionalLight(0xffe9d6, KEY);
+    let view3d: ReturnType<typeof createStage>;
+    try { view3d = createStage(canvas, {light: key}); }
     catch { hero.classList.add('is-flat'); return; } // no WebGL: the three texts read as a plain page
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    const renderer = view3d.gl;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    const scene = new THREE.Scene(), pmrem = new THREE.PMREMGenerator(renderer);
-    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.55;
+    const scene = new THREE.Scene();
+    scene.add(new THREE.HemisphereLight(0xf2f6ff, 0xd8d0cc, SKY));
     const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
-    const key = new THREE.DirectionalLight(0xffe9d6, 2.6);
-    key.position.set(-4, 6, 9); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 5; key.shadow.bias = -0.0008;
+    key.position.set(-4, 6, 9); key.shadow.radius = 2; key.shadow.bias = -0.0008;
     Object.assign(key.shadow.camera, {left: -8, right: 8, top: 7, bottom: -7}); scene.add(key);
     const rim = new THREE.DirectionalLight(0xb07a55, 1.6); rim.position.set(6, -2, -4); scene.add(rim);
     scene.add(new THREE.AmbientLight(0x3a2519, 0.6));
@@ -89,6 +89,8 @@ export function AboutStory() {
       grd.addColorStop(0, '#f4efe9'); grd.addColorStop(1, '#d6cabe'); g.fillStyle = grd; g.fillRect(0, 0, W, H);
       for (let i = 0; i < 2400; i++) { g.fillStyle = `rgba(80,50,30,${Math.random() * .035})`; g.fillRect(Math.random() * W, Math.random() * H, 2 + Math.random() * 3, 2 + Math.random() * 3); }
       if (img) { const w = low ? H * 1.36 : W * .78, h = w * (43.15 / 88.88); g.drawImage(img, (W - w) / 2, (H - h) / 2 - H * (low ? .06 : .03), w, h); }
+      // matt paint shows no reflections, so the darkest brown is lifted instead
+      g.globalCompositeOperation = 'lighten'; g.fillStyle = DARK; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over';
       g.fillStyle = '#7a5340'; g.font = '700 46px Inter, Arial, sans-serif'; g.textAlign = 'center';
       (g as CanvasRenderingContext2D & {letterSpacing: string}).letterSpacing = '14px'; g.fillText('CONNECTIONS THAT EMPOWER', W / 2, H * (low ? .92 : .86)); tex.needsUpdate = true;
     };
@@ -98,9 +100,9 @@ export function AboutStory() {
 
     /* pieces */
     let seed = 11; const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280), R = (a: number, b: number) => a + rnd() * (b - a);
-    const side = new THREE.MeshPhysicalMaterial({color: 0x7a5340, metalness: .7, roughness: .38, clearcoat: .4});
+    const side = new THREE.MeshLambertMaterial({color: 0x7a5340});
     // once a half turns over, its seams take the half's own tone so the copy reads cleanly
-    const sideOf = [side, side.clone()], bronze = side.color.clone(), tone = [new THREE.Color(0x3a261e), new THREE.Color(0xa99482)];
+    const sideOf = [side, side.clone()], bronze = side.color.clone(), tone = [new THREE.Color(0x463a35), new THREE.Color(0xa99482)];
     const board = new THREE.Group(), tilt = new THREE.Group(); tilt.add(board); scene.add(tilt);
     const pieces: Piece[] = gridEdges(COLS, ROWS, 4).map((e, i) => {
       const c = i % COLS, r = (i / COLS) | 0, cx = c + .5, cy = ROWS - r - .5;
@@ -112,8 +114,8 @@ export function AboutStory() {
       let split = cap.start; while (split < cap.start + cap.count && n.getZ(split) < 0) split += 3;
       geo.clearGroups();
       geo.addGroup(cap.start, split - cap.start, 2); geo.addGroup(split, cap.start + cap.count - split, 0); geo.addGroup(sides.start, sides.count, 1);
-      const top = new THREE.MeshPhysicalMaterial({map: tex, roughness: .55, metalness: .05, clearcoat: .25, emissive: 0xb07a55, emissiveIntensity: 0});
-      const back = new THREE.MeshPhysicalMaterial({color: c < HALF ? 0x2b1b15 : 0xc4b1a1, roughness: .7, metalness: .05, emissive: 0xb07a55, emissiveIntensity: 0});
+      const top = new THREE.MeshLambertMaterial({map: tex, emissive: 0xb07a55, emissiveIntensity: 0});
+      const back = new THREE.MeshLambertMaterial({color: c < HALF ? DARK : 0xcfc0b1, emissive: 0xb07a55, emissiveIntensity: 0});
       const m = new THREE.Mesh(geo, [top, sideOf[c < HALF ? 0 : 1], back]); m.castShadow = m.receiveShadow = true; m.userData.i = i; board.add(m);
       const home = new THREE.Vector3(cx - COLS / 2, cy - ROWS / 2, 0);
       return {
@@ -160,22 +162,32 @@ export function AboutStory() {
     };
 
     const scrollP = () => { const r = hero.getBoundingClientRect(); return c01(-r.top / Math.max(1, r.height - innerHeight)); };
-    const t0 = performance.now() - (scrollP() > .02 ? 9e3 : 0); let last = t0, p = -1; // turned mid-story: no second entrance
+    // t: seconds since the board started to fly in. Turned mid-story: no second entrance
+    let t = scrollP() > .02 ? 9 : 0, last = performance.now(), p = -1, ready = false, still = '', odd = false;
+    view3d.ready(scene, camera).then(() => { ready = true; });
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
-      if (hero.getBoundingClientRect().bottom < 0) return;
-      const dt = Math.min((now - last) / 1000, .05), t = (now - t0) / 1000, target = scrollP(); last = now;
-      p = p < 0 || reduce ? target : p + (target - p) * (1 - Math.exp(-dt * 7));
+      if (!ready || hero.getBoundingClientRect().bottom < 0) { last = now; return; }
+      if (turning() && still) { last = now; return; }
+      const past = Math.min((now - last) / 1000, .4), dt = Math.min(past, .05), target = scrollP(); last = now; // dt: small steps for the spring
+      if (!turning()) t += past;
+      p = p < 0 || reduce ? target : p + (target - p) * (1 - Math.exp(-past * 7));
       if (Math.abs(target - p) < 1e-4) p = target;
       drive(p);
       for (const k of ['x', 'y'] as const) { vl[k] += ((tgt[k] - sm[k]) * 80 - vl[k] * 13) * dt; sm[k] += vl[k] * dt; }
+      // draw only what changed; while the board just floats, every second frame is enough
+      const state = [p, sm.x, sm.y, ndc.x, ndc.y, W, H, Math.min(t, 3)].map(v => v.toFixed(4)).join(), same = state === still;
+      const resting = pieces.every(q => q.hover < .004 || q.hover > .996);
+      still = state; odd = !odd;
+      if (same && resting && (S.calm > .999 || !M || odd)) return;
+      if (!same) view3d.pace(now);
       const free = (1 - S.calm) * M, entry = M * Math.pow(1 - c01(t / 2.6), 3);
       tilt.position.set(S.x, S.y + Math.sin(t * .7) * .05 * free, 0); tilt.scale.setScalar(S.s);
       tilt.rotation.set(S.fx - sm.y * .12 * free, S.fy - .6 * entry + sm.x * .2 * free, 0); tilt.updateMatrixWorld(true);
       let hot = -1;
       if (fine && S.calm < .2) { ray.setFromCamera(ndc, camera); hot = (ray.intersectObjects(board.children, false)[0]?.object.userData.i as number) ?? -1; }
       pieces.forEach((q, i) => {
-        q.hover += ((i === hot ? 1 : 0) - q.hover) * (1 - Math.exp(-dt * 14));
+        q.hover += ((i === hot ? 1 : 0) - q.hover) * (1 - Math.exp(-past * 14));
         const intro = M * Math.pow(1 - c01((t - .1 - Math.pow(q.k, 1.4) * .32) / 1.5), 3);
         const m = q.m, f = q.half ? S.flip1 : S.flip0, th = f * Math.PI;
         m.position.copy(q.home);
@@ -190,7 +202,7 @@ export function AboutStory() {
         m.scale.set(mix(.975, .988, S.tight), mix(.975, .988, S.tight), 1); // hairline gaps so every seam reads
         q.top.emissiveIntensity = S.glow * .25 + q.hover * .12; q.back.emissiveIntensity = S.glow * .2;
       });
-      sideOf.forEach((x, h) => { const k = ss(seg(h ? S.flip1 : S.flip0, .5, 1)); x.color.lerpColors(bronze, tone[h], k); x.metalness = mix(.7, 0, k); x.roughness = mix(.38, 1, k); x.clearcoat = .4 * (1 - k); x.envMapIntensity = 1 - k * .5; });
+      sideOf.forEach((x, h) => { const k = ss(seg(h ? S.flip1 : S.flip0, .5, 1)); x.color.lerpColors(bronze, tone[h], k); });
       // copy sits on the turned halves, so it stays sharp, selectable text
       const unit = H / (2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(16)));
       [Mi!, V!].forEach((el, h) => {
@@ -205,7 +217,7 @@ export function AboutStory() {
     return () => {
       dead = true; cancelAnimationFrame(raf); ro.disconnect(); removeEventListener('pointermove', move);
       pieces.forEach(q => { q.m.geometry.dispose(); q.top.dispose(); q.back.dispose(); }); sideOf.forEach(x => x.dispose());
-      tex.dispose(); pmrem.dispose(); renderer.dispose();
+      tex.dispose(); view3d.dispose();
     };
   }, [low]);
 

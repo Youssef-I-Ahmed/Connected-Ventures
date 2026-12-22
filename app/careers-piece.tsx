@@ -1,6 +1,7 @@
 'use client';
 import {useEffect, useRef} from 'react';
 import * as THREE from 'three';
+import {createStage, turning} from './stage3d';
 import './careers-piece.css';
 
 /*
@@ -61,18 +62,17 @@ export function CareersPiece({text}: {text: string}) {
   useEffect(() => {
     const sec = root.current!, slot = sec.querySelector<HTMLElement>('.cp-slot')!, canvas = sec.querySelector('canvas')!;
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let gl: THREE.WebGLRenderer;
-    try { gl = new THREE.WebGLRenderer({canvas, antialias: true, alpha: true}); }
+    const key = new THREE.DirectionalLight('#fff6ec', 1.75);
+    let view3d: ReturnType<typeof createStage>;
+    try { view3d = createStage(canvas, {light: key}); }
     catch { sec.classList.add('is-flat'); return; }
-    gl.setPixelRatio(Math.min(2, devicePixelRatio));
-    gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFSoftShadowMap;
+    const gl = view3d.gl;
     const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(32, 1, .1, 60);
     camera.position.z = 10;
     scene.add(new THREE.HemisphereLight('#ffffff', '#d8c8bb', 1.75));
-    const key = new THREE.DirectionalLight('#fff6ec', 1.75);
-    key.position.set(-3, 6, 7); key.castShadow = true; key.shadow.mapSize.set(2048, 2048);
+    key.position.set(-3, 6, 7);
     Object.assign(key.shadow.camera, {left: -6, right: 6, top: 6, bottom: -6});
-    key.shadow.bias = -.0006; key.shadow.normalBias = .02; key.shadow.radius = 6; scene.add(key);
+    key.shadow.bias = -.0006; key.shadow.normalBias = .02; key.shadow.radius = 2.2; scene.add(key);
 
     const board = new THREE.Group(), trash: {dispose(): void}[] = [];
     const keep = <T extends {dispose(): void}>(x: T) => { trash.push(x); return x; };
@@ -91,14 +91,15 @@ export function CareersPiece({text}: {text: string}) {
     face.position.z = DEPTH / 2 + .017; face.visible = false; you.add(face);
 
     const mouse = {x: 0, y: 0}, tilt = {x: 0, y: 0};
-    let raf = 0, last = 0, clock = 0, seen = false, gone = false;
+    let raf = 0, last = 0, clock = 0, seen = false, gone = false, ready = false, still = '';
     // the word is painted once Inter is here
     document.fonts.load('700 104px Inter').catch(() => undefined).then(() => {
       if (gone) return;
-      face.material.map = keep(label('You')); face.material.needsUpdate = true; face.visible = true; draw();
+      face.material.map = keep(label('You')); face.material.needsUpdate = true; face.visible = true; still = ''; draw();
     });
 
     const draw = () => {
+      if (!ready) return;
       const {out, knock} = calm ? {out: 0, knock: 0} : beat(clock);
       board.rotation.set(-.16 + tilt.y * .12 + knock * .012, -.4 + tilt.x * .2 + knock * .022, .03);
       you.position.set(1 + out * .42 + tilt.x * out * .4, out * .12 - tilt.y * out * .3, out * 1.5);
@@ -107,9 +108,14 @@ export function CareersPiece({text}: {text: string}) {
     };
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
-      clock += Math.min(.05, (now - last) / 1000); last = now;
+      const dt = Math.min(.05, (now - last) / 1000); last = now;
+      if (!ready || (turning() && still)) return;
+      if (!turning()) clock += dt;
       tilt.x += (mouse.x - tilt.x) * .08; tilt.y += (mouse.y - tilt.y) * .08;
-      draw();
+      // between two lifts nothing moves, so nothing is drawn
+      const {out, knock} = beat(clock), state = [out, knock, tilt.x, tilt.y].map(v => v.toFixed(3)).join();
+      if (state === still) return;
+      still = state; view3d.pace(now); draw();
     };
     // runs only while the board is on the screen
     const run = () => {
@@ -130,6 +136,7 @@ export function CareersPiece({text}: {text: string}) {
       board.scale.setScalar(Math.min(box.width, box.height) / 400 * 112 * px);
       draw();
     };
+    view3d.ready(scene, camera).then(() => { if (!gone) { ready = true; draw(); } });
     const move = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse') return;
       mouse.x = e.clientX / innerWidth * 2 - 1; mouse.y = e.clientY / innerHeight * 2 - 1;
@@ -139,7 +146,7 @@ export function CareersPiece({text}: {text: string}) {
     return () => {
       gone = true; cancelAnimationFrame(raf); io.disconnect(); ro.disconnect();
       document.removeEventListener('visibilitychange', run); removeEventListener('pointermove', move);
-      trash.forEach(x => x.dispose()); gl.dispose();
+      trash.forEach(x => x.dispose()); view3d.dispose();
     };
   }, []);
 

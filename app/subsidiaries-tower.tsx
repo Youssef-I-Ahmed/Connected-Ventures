@@ -4,6 +4,7 @@ import type {CSSProperties} from 'react';
 import * as THREE from 'three';
 import {Alexandria} from 'next/font/google';
 import {LANDSCAPE} from './landscape';
+import {createStage, turning} from './stage3d';
 import './subsidiaries-tower.css';
 
 /*
@@ -108,19 +109,18 @@ export function SubsidiariesTower() {
     const sec = root.current!, canvas = sec.querySelector('canvas')!;
     const items = Array.from(sec.querySelectorAll<HTMLElement>('.tw-co'));
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) { sec.classList.add('is-flat'); return; }
-    let renderer: THREE.WebGLRenderer;
-    try { renderer = new THREE.WebGLRenderer({canvas, antialias: true, alpha: true}); }
+    const key = new THREE.DirectionalLight('#fff6ec', 1.75);
+    let view3d: ReturnType<typeof createStage>;
+    try { view3d = createStage(canvas, {light: key}); }
     catch { sec.classList.add('is-flat'); return; }
+    const renderer = view3d.gl;
 
-    renderer.setPixelRatio(Math.min(2, devicePixelRatio));
-    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(32, 1, .1, 60);
     camera.position.z = 10;
     scene.add(new THREE.HemisphereLight('#ffffff', '#d8c8bb', 1.75));
-    const key = new THREE.DirectionalLight('#fff6ec', 1.75);
-    key.position.set(-3, 6, 7); key.castShadow = true; key.shadow.mapSize.set(1024, 1024);
+    key.position.set(-3, 6, 7);
     Object.assign(key.shadow.camera, {left: -6, right: 6, top: 6, bottom: -6});
-    key.shadow.bias = -.0006; key.shadow.normalBias = .02; key.shadow.radius = 6; scene.add(key);
+    key.shadow.bias = -.0006; key.shadow.normalBias = .02; key.shadow.radius = 2.2; scene.add(key);
 
     const landscape = matchMedia(LANDSCAPE), isPhone = () => innerWidth <= 760 && !landscape.matches;
     let phone = isPhone(), cells: Cell[] = [], meshes: THREE.Mesh[] = [], build = 0;
@@ -156,6 +156,8 @@ export function SubsidiariesTower() {
         mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh);
         return mesh;
       });
+      await view3d.ready(scene, camera);
+      if (dead || id !== build) return;
       sec.classList.add('is-ready'); resize();
     };
 
@@ -163,7 +165,7 @@ export function SubsidiariesTower() {
       const last = N - 1, k0 = p * (last + 2.1), k = rest(Math.min(k0, last));
       const join = clamp((k0 - last - .35) / 1.35), active = Math.round(k);
       items.forEach((el, i) => el.classList.toggle('is-on', i === active && join < .12));
-      if (!meshes.length) return;
+      if (!meshes.length || !sec.classList.contains('is-ready')) return;
       const vh = 20 * Math.tan(camera.fov * Math.PI / 360), vw = vh * camera.aspect;
       const fx = phone ? 0 : vw * .21, fy = phone ? -vh * .06 : vh * .05;           // where the lifted piece floats
       const big = phone ? vw * .62 : Math.min(vh * .44, vw * .27), low = big * .8;   // piece size: lifted, in the stack
@@ -185,8 +187,13 @@ export function SubsidiariesTower() {
     };
 
     const target = () => { const r = sec.getBoundingClientRect(); return clamp(-r.top / Math.max(1, r.height - innerHeight)); };
-    const loop = () => {
+    let drawn = false;
+    const loop = (now: number) => {
       raf = 0; if (dead) return;
+      if (turning() && drawn) { kick(); return; }
+      const box = sec.getBoundingClientRect();
+      if (box.bottom < 0 && cur === 1) return; // under the footer
+      drawn = meshes.length > 0; view3d.pace(now);
       const to = target(); cur = cur < 0 ? to : cur + (to - cur) * .16; if (Math.abs(to - cur) < 2e-4) cur = to;
       tilt.x += (mouse.x - tilt.x) * .08; tilt.y += (mouse.y - tilt.y) * .08;
       draw(cur);
@@ -208,7 +215,7 @@ export function SubsidiariesTower() {
     addEventListener('scroll', kick, {passive: true}); addEventListener('pointermove', move, {passive: true}); kick();
     return () => {
       dead = true; cancelAnimationFrame(raf); ro.disconnect(); clear();
-      removeEventListener('scroll', kick); removeEventListener('pointermove', move); renderer.dispose();
+      removeEventListener('scroll', kick); removeEventListener('pointermove', move); view3d.dispose();
     };
   }, []);
 

@@ -153,11 +153,11 @@ const mobileRight = band([
 ]);
 
 export const landscapeScene = {
-  photo: '/assets/hero.jpg', plate: '/assets/hero-assembly-landscape.webp',
+  photo: '/assets/hero.webp', plate: '/assets/hero-assembly-landscape.webp',
   width: 2560, height: 1440, plateOrigin: [966, 289] as const, pieces: [...desktopLeft, ...desktopRight],
 };
 
 export const portraitScene = {
-  photo: '/assets/hero-vertical.jpg', plate: '/assets/hero-assembly-portrait.webp',
+  photo: '/assets/hero-vertical.webp', plate: '/assets/hero-assembly-portrait.webp',
   width: 900, height: 1592, plateOrigin: [74, 656] as const, pieces: [...mobileLeft, ...mobileRight],
 };
