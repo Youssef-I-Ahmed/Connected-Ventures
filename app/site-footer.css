@@ -16,6 +16,16 @@
 .ft .ft-tag{font-size:calc(21*var(--ft));font-weight:500;letter-spacing:.04em;line-height:1.45;margin-top:calc(15*var(--ft))}
 .ft-group{display:inline-flex;align-items:center;gap:6px;margin-top:calc(14*var(--ft));font-size:calc(14.9*var(--ft));font-weight:600;line-height:1.45;text-transform:uppercase;color:var(--brown)}
 .ft-group svg{width:calc(12*var(--ft));height:calc(12*var(--ft));transition:translate .3s cubic-bezier(.2,.8,.2,1)}
+/* every 5 seconds the arrow leaves through its top right corner and comes back in from the bottom left */
+@media (prefers-reduced-motion:no-preference){
+  .ft-group path{animation:ft-arrow 5s infinite}
+}
+@keyframes ft-arrow{
+  0%,84%{transform:none;animation-timing-function:cubic-bezier(.6,0,.8,.3)}
+  91%{transform:translate(10px,-10px);animation-timing-function:step-end}
+  91.01%{transform:translate(-10px,10px);animation-timing-function:cubic-bezier(.2,.8,.2,1)}
+  100%{transform:none}
+}
 .ft-social{display:flex;gap:calc(16*var(--ft));margin-top:calc(40*var(--ft))}
 .ft-social>*{width:calc(50*var(--ft));height:calc(50*var(--ft));padding:calc(12*var(--ft));border-radius:50%;background:var(--brown);color:var(--bg);transition:transform .3s cubic-bezier(.34,1.56,.64,1)}
 .ft-social svg{display:block;width:100%;height:100%}
