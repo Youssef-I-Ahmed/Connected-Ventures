@@ -57,6 +57,7 @@ function cutReveal(
   panel: ReturnType<typeof cutPanel>,
   guard: number,
   roofDetail: Path2D,
+  leftForeground: Path2D,
 ) {
   const margin = guard * 3;
   const x = panel.x - margin, y = panel.y - margin;
@@ -76,8 +77,14 @@ function cutReveal(
   ctx.shadowColor = 'transparent';
   ctx.globalCompositeOperation = 'source-in';
   ctx.drawImage(plate, plateX, plateY);
-  // Keep the photographed parapet where it meets the glass tower.
   ctx.globalCompositeOperation = 'destination-out';
+  // Preserve the sky and trees beyond the lower left edge of the cladding.
+  // Leave room for the photographed edge's antialiasing.
+  ctx.save();
+  ctx.translate(-2, 0);
+  ctx.fill(leftForeground);
+  ctx.restore();
+  // Keep the photographed parapet where it meets the glass tower.
   ctx.shadowColor = '#000';
   ctx.shadowBlur = guard * .85;
   // Paint only the soft matte. The filled path sits outside the tile.
@@ -125,9 +132,13 @@ export function HeroScroll() {
       if (request !== revision) return;
 
       const roofDetail = new Path2D(scene.roofDetail);
+      const leftForeground = new Path2D(scene.leftForeground);
       const panels = scene.pieces.map(piece => {
         const panel = cutPanel(photo, isPortrait ? 4 : 8, piece);
-        return {...panel, reveal: cutReveal(plate, scene.plateOrigin, panel, isPortrait ? 12 : 24, roofDetail)};
+        return {
+          ...panel,
+          reveal: cutReveal(plate, scene.plateOrigin, panel, isPortrait ? 12 : 24, roofDetail, leftForeground),
+        };
       });
       const assembledAt = Math.max(...panels.map(panel => panel.pose[4]));
       const title = animateTitle ? prepareHeroHeadline(heading, sceneElement!, tagline, assembledAt) : undefined;

@@ -52,6 +52,8 @@ const mobileCrown: Seam = [[265, 685], [290, 790],
   [[267, 735], [266, 745], [267, 751]], [[271, 761], [282, 773], [290, 790]],
 ];
 
+const desktopLeftEdgeAboveTrees = 'C1009 826 1026 851 1047 865 L1057 881 L1071 887 L1080 906';
+
 const desktopLeft = band([
   desktopCrown,
   [[1054, 514], [1213, 628],
@@ -73,7 +75,7 @@ const desktopLeft = band([
 ], [
   ['C1192 378 1116 429 1054 514', 'C1250 592 1293 565 1352 561'],
   ['C1009 586 982 682 998 775', 'C1158 740 1187 668 1213 628'],
-  ['C1009 826 1026 851 1047 865 L1057 881 L1071 887 L1080 906 L1092 911 L1102 928 C1117 955 1135 975 1157 991', 'C1210 874 1181 825 1164 762'],
+  [`${desktopLeftEdgeAboveTrees} L1092 911 L1102 928 C1117 955 1135 975 1157 991`, 'C1210 874 1181 825 1164 762'],
   ['C1220 1029 1328 1021 1419 997', 'C1339 896 1287 899 1257 892'],
   ['C1495 970 1551 924 1589 861', 'C1474 810 1432 853 1375 885'],
 ], [
@@ -156,10 +158,12 @@ export const landscapeScene = {
   photo: '/assets/hero.webp', plate: '/assets/hero-backdrop-landscape.webp',
   width: 2560, height: 1440, plateOrigin: [959, 273] as const, pieces: [...desktopLeft, ...desktopRight],
   roofDetail: 'M1400 604 C1427 605 1454 610 1468 614 C1491 620 1506 644 1517 661 L1517 692 L1499 712 L1400 712 Z',
+  leftForeground: `M935 775 H998 ${desktopLeftEdgeAboveTrees} C1046 916 987 921 935 921 Z`,
 };
 
 export const portraitScene = {
   photo: '/assets/hero-vertical.webp', plate: '/assets/hero-backdrop-portrait.webp',
   width: 900, height: 1592, plateOrigin: [77, 654] as const, pieces: [...mobileLeft, ...mobileRight],
   roofDetail: 'M303 810 C319 811 334 815 344 821 C354 826 364 839 370 850 L374 873 L350 883 L303 876 Z',
+  leftForeground: 'M69 912 H100 C105 930 113 947 127 960 C110 972 93 978 69 978 Z',
 };
