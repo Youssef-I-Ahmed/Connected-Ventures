@@ -4,11 +4,13 @@ import Link from 'next/link';
 import {useEffect, useRef} from 'react';
 import {landscapeScene, portraitScene, PORTRAIT} from './hero-assembly-art';
 import {HeroHeadline, prepareHeroHeadline} from './hero-headline';
+import {createFloat, FLOAT} from './hero-float';
 import './hero-scroll.css';
 
 const FRAME_COUNT = 144;
 const MAX_CANVAS_PIXELS = 3_000_000;
 const SHADOW_ROOM = 40; // around a panel's shadow, in photo pixels
+const FLOAT_TRAVEL = 56; // the longest idle drift of a panel, in landscape photo pixels
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 const smoothstep = (t: number) => t * t * (3 - 2 * t);
 
@@ -142,7 +144,10 @@ export function HeroScroll() {
       });
       const assembledAt = Math.max(...panels.map(panel => panel.pose[4]));
       const title = animateTitle ? prepareHeroHeadline(heading, sceneElement!, tagline, assembledAt) : undefined;
-      let frame = -1, raf = 0;
+      const float = createFloat(FLOAT.building, panels.length);
+      const pointer = {x: 0, y: 0, strength: 0};
+      let mouse: {x: number; y: number} | null = null;
+      let frame = -1, raf = 0, lastTick = 0;
       let active = false;
       let scrollProgress = 0;
 
@@ -164,24 +169,46 @@ export function HeroScroll() {
         const travel = Math.max(1, section!.offsetHeight - stageHeight);
         const progress = clamp(-bounds.top / travel);
         scrollProgress = progress;
-        title?.draw(progress);
-        const next = Math.round(progress * (FRAME_COUNT - 1));
-        if (next === frame && surface!.width === width && surface!.height === height) return;
-        if (surface!.width !== width) surface!.width = width;
-        if (surface!.height !== height) surface!.height = height;
-        frame = next;
 
-        const t = frame / (FRAME_COUNT - 1);
         const scale = Math.max(width / scene.width, height / scene.height);
         const left = (width - scene.width * scale) * (isPortrait ? .5 : .56);
         const top = (height - scene.height * scale) / 2;
+
+        // The loose pieces keep moving, so frames keep coming until the last one lands or the hero leaves the screen.
+        const floating = progress < assembledAt;
+        if (floating) {
+          const now = performance.now();
+          const seconds = Math.min(.05, (now - lastTick) / 1000);
+          lastTick = now;
+          if (mouse) {
+            pointer.x = mouse.x / stageWidth;
+            pointer.y = (mouse.y - sceneElement!.getBoundingClientRect().top) / stageWidth;
+          }
+          pointer.strength += ((mouse ? FLOAT.mouse : 0) - pointer.strength) * (1 - Math.exp(-seconds * 5));
+          float.step(seconds, panels.map(({pivot, pose}) => ({
+            x: (left + (pivot[0] + pose[0]) * scale) / width,
+            y: (top + (pivot[1] + pose[1]) * scale) / width,
+          })), pointer);
+          title?.float(seconds, pointer);
+          if (bounds.bottom > 0 && bounds.top < innerHeight) raf = requestAnimationFrame(draw);
+        }
+        title?.draw(progress);
+        const next = Math.round(progress * (FRAME_COUNT - 1));
+        if (!floating && next === frame && surface!.width === width && surface!.height === height) return;
+        if (surface!.width !== width) surface!.width = width;
+        if (surface!.height !== height) surface!.height = height;
+        frame = floating ? -1 : next;
+
+        const t = progress;
         ctx!.setTransform(scale, 0, 0, scale, left, top);
         ctx!.imageSmoothingQuality = 'high';
         ctx!.drawImage(photo, 0, 0);
 
         if (t < assembledAt) {
-          const positions = panels.map(panel => {
-            const [x, y, angle, start, finish] = panel.pose;
+          const positions = panels.map((panel, index) => {
+            const drift = float.offsets[index], reach = FLOAT_TRAVEL * (isPortrait ? .45 : 1);
+            const [restX, restY, restAngle, start, finish] = panel.pose;
+            const x = restX + drift.x * reach, y = restY + drift.y * reach, angle = restAngle + drift.angle;
             const progress = clamp((t - start) / (finish - start));
             const loose = 1 - smoothstep(progress);
             return {panel, loose, x, y, angle};
@@ -223,6 +250,10 @@ export function HeroScroll() {
       };
 
       const schedule = () => { if (!raf) raf = requestAnimationFrame(draw); };
+      const follow = (event: PointerEvent) => {
+        if (event.pointerType === 'mouse') mouse = {x: event.clientX, y: event.clientY};
+      };
+      const release = () => { mouse = null; };
       const measure = () => {
         title?.measure();
         title?.draw(scrollProgress);
@@ -232,11 +263,15 @@ export function HeroScroll() {
       observer.observe(sceneElement!);
       observer.observe(heading);
       void document.fonts.ready.then(() => { if (request === revision) measure(); });
+      section!.addEventListener('pointermove', follow, {passive: true});
+      section!.addEventListener('pointerleave', release);
       window.addEventListener('scroll', schedule, {passive: true});
       window.addEventListener('resize', schedule, {passive: true});
       schedule();
       resetScene = () => {
         observer.disconnect();
+        section!.removeEventListener('pointermove', follow);
+        section!.removeEventListener('pointerleave', release);
         window.removeEventListener('scroll', schedule);
         window.removeEventListener('resize', schedule);
         cancelAnimationFrame(raf);

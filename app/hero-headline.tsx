@@ -1,13 +1,18 @@
 import {Fragment} from 'react';
+import {createFloat, FLOAT, type Pointer} from './hero-float';
 
 const WORDS = [['CON', 'NEC', 'TIONS'], ['TH', 'AT'], ['EM', 'POW', 'ER.']];
 const PRESET = {
   x: .42, y: .85, angle: 0, size: .08, swap: .65, seed: 7,
   start: .31, end: 1, stagger: .6, guard: true,
 };
+const FLOAT_TRAVEL = .3; // the longest idle drift, in em
 const CAP_BOX = .76; // height of the capitals with a little air, in em; the text has no descenders
 
 const clamp = (value: number, min = 0, max = 1) => Math.min(Math.max(value, min), max);
+/** Keeps a resting place far enough from its limits for the piece to float. */
+const withRoom = (value: number, min: number, max: number, room: number) =>
+  max - min < room * 2 ? (min + max) / 2 : clamp(value, min + room, max - room);
 
 function randomFrom(seed: number) {
   return () => {
@@ -123,15 +128,18 @@ export function prepareHeroHeadline(heading: HTMLHeadingElement, stage: HTMLElem
       const radians = Math.abs(angle) * Math.PI / 180;
       const halfWidth = (piece.width * Math.cos(radians) + CAP_BOX * Math.sin(radians)) * scale / 2;
       const halfHeight = (piece.width * Math.sin(radians) + CAP_BOX * Math.cos(radians)) * scale / 2;
-      const x = clamp(
+      const room = FLOAT.text.amount * FLOAT_TRAVEL;
+      const x = withRoom(
         motion.x * PRESET.x + target.cx - piece.cx,
         inset + halfWidth - piece.cx,
         stageBox.width / fontSize - inset - halfWidth - piece.cx,
+        room,
       );
-      const y = clamp(
+      const y = withRoom(
         (motion.y - (piece.wordIndex ? .2 : .95)) * PRESET.y + target.cy - piece.cy,
         Math.min(0, top + halfHeight - piece.cy),
         PRESET.guard ? Math.max(0, bottom - halfHeight - piece.cy) : Infinity,
+        room,
       );
       return {
         ...piece, x, y, angle, scale, bottom,
@@ -141,23 +149,45 @@ export function prepareHeroHeadline(heading: HTMLHeadingElement, stage: HTMLElem
     });
   }
 
-  let pieces = measure();
+  const rest = () => {
+    const stageWidth = stage.clientWidth / parseFloat(getComputedStyle(heading).fontSize);
+    return pieces.map(piece => ({x: (piece.cx + piece.x) / stageWidth, y: (piece.cy + piece.y) / stageWidth}));
+  };
+  let pieces = measure(), bodies = rest();
+  const float = createFloat(FLOAT.text, pieces.length);
   return {
-    measure() { pieces = measure(); },
+    measure() { pieces = measure(); bodies = rest(); },
+    float(seconds: number, pointer: Pointer) { float.step(seconds, bodies, pointer); },
     draw(progress: number) {
       heading.toggleAttribute('data-scrambled', progress < end);
       if (progress >= end) return;
-      for (const piece of pieces) {
+      const placed = pieces.map((piece, index) => {
+        const drift = float.offsets[index];
         const travel = clamp((progress - piece.start) / (piece.end - piece.start));
         const loose = 1 - travel * travel * (3 - 2 * travel);
-        const angle = piece.angle * loose;
+        return {piece, drift, loose, x: (piece.x + drift.x * FLOAT_TRAVEL) * loose, y: (piece.y + drift.y * FLOAT_TRAVEL) * loose};
+      });
+      // Floating pieces nudge each other aside instead of covering a neighbour's letters.
+      placed.forEach((a, i) => placed.slice(i + 1).forEach(b => {
+        const dx = b.piece.cx + b.x - a.piece.cx - a.x, dy = b.piece.cy + b.y - a.piece.cy - a.y;
+        const overX = (a.piece.width * a.piece.scale + b.piece.width * b.piece.scale) / 2 - Math.abs(dx);
+        const overY = CAP_BOX * (a.piece.scale + b.piece.scale) / 2 - Math.abs(dy);
+        if (overX <= 0 || overY <= 0) return;
+        // Mostly along the shorter way out, blended so that nothing jumps when that way changes.
+        const push = Math.min(a.loose, b.loose) ** 4 / (overX ** 2 + overY ** 2) / 2;
+        const pushX = Math.sign(dx) * overX * overY ** 2 * push, pushY = Math.sign(dy) * overY * overX ** 2 * push;
+        a.x -= pushX; b.x += pushX;
+        a.y -= pushY; b.y += pushY;
+      }));
+      for (const {piece, drift, loose, x, y: free} of placed) {
+        const angle = (piece.angle + drift.angle) * loose;
         const scale = 1 + (piece.scale - 1) * loose;
         const radians = Math.abs(angle) * Math.PI / 180;
         const bottomOffset = (
           piece.width * Math.sin(radians) + CAP_BOX * Math.cos(radians)
         ) * scale / 2;
-        const y = PRESET.guard ? Math.min(piece.y * loose, piece.bottom - piece.cy - bottomOffset) : piece.y * loose;
-        piece.element.style.transform = loose ? `translate(${piece.x * loose}em, ${y}em) rotate(${angle}deg) scale(${scale})` : '';
+        const y = PRESET.guard ? Math.min(free, piece.bottom - piece.cy - bottomOffset) : free;
+        piece.element.style.transform = loose ? `translate(${x}em, ${y}em) rotate(${angle}deg) scale(${scale})` : '';
       }
     },
     clear() { heading.removeAttribute('data-scrambled'); },
