@@ -21,7 +21,13 @@ function loadImage(src: string) {
   return image.decode().then(() => createImageBitmap(image)).catch(() => image.decode().then(() => image));
 }
 
-function cutPanel(photo: CanvasImageSource, lift: number, piece: typeof landscapeScene.pieces[number]) {
+function cutPanel(
+  photo: CanvasImageSource,
+  cladding: CanvasImageSource,
+  [claddingX, claddingY]: readonly [number, number],
+  lift: number,
+  piece: typeof landscapeScene.pieces[number],
+) {
   const outline = new Path2D(piece.path);
   // The paths contain only absolute coordinates. Counting Bézier control points
   // as well as endpoints gives a conservative crop without flattening the curves.
@@ -30,13 +36,30 @@ function cutPanel(photo: CanvasImageSource, lift: number, piece: typeof landscap
   const ys = numbers.filter((_, i) => i % 2 === 1);
   const x = Math.floor(Math.min(...xs)) - 1;
   const y = Math.floor(Math.min(...ys)) - 1;
-  const image = document.createElement('canvas');
-  image.width = Math.ceil(Math.max(...xs)) - x + 1;
-  image.height = Math.ceil(Math.max(...ys)) - y + 1;
-  const ctx = image.getContext('2d')!;
-  ctx.translate(-x, -y);
-  ctx.clip(outline);
+  const tile = () => {
+    const image = document.createElement('canvas');
+    image.width = Math.ceil(Math.max(...xs)) - x + 1;
+    image.height = Math.ceil(Math.max(...ys)) - y + 1;
+    const ctx = image.getContext('2d')!;
+    ctx.translate(-x, -y);
+    return {image, ctx};
+  };
+  // Trimmed once, after painting, so nothing underneath shows along the soft edge.
+  const trim = (ctx: CanvasRenderingContext2D) => {
+    ctx.globalCompositeOperation = 'destination-in';
+    ctx.fill(outline);
+  };
+  const {image, ctx} = tile();
   ctx.drawImage(photo, x, y, image.width, image.height, x, y, image.width, image.height);
+  // A loose panel is whole: clean cladding covers the trees and planting photographed in front of it.
+  ctx.drawImage(cladding, claddingX, claddingY);
+  trim(ctx);
+  // Those same trees and planting on their own, to return in front of the panel when it lands.
+  const {image: planting, ctx: front} = tile();
+  front.drawImage(cladding, claddingX, claddingY);
+  front.globalCompositeOperation = 'source-in';
+  front.drawImage(photo, x, y, image.width, image.height, x, y, image.width, image.height);
+  trim(front);
 
   // The soft shadow is painted once, at a quarter of the size; blurring it again on every frame is slow.
   const shadow = document.createElement('canvas');
@@ -50,7 +73,7 @@ function cutPanel(photo: CanvasImageSource, lift: number, piece: typeof landscap
   soft.shadowOffsetX = 2000;
   soft.shadowOffsetY = lift * .75 / 4;
   soft.fill(outline);
-  return {...piece, outline, image, shadow, x, y};
+  return {...piece, outline, image, planting, shadow, x, y};
 }
 
 function cutReveal(
@@ -80,7 +103,7 @@ function cutReveal(
   ctx.globalCompositeOperation = 'source-in';
   ctx.drawImage(plate, plateX, plateY);
   ctx.globalCompositeOperation = 'destination-out';
-  // Preserve the sky and trees beyond the lower left edge of the cladding.
+  // Preserve the sky and trees beyond the lower left edge of the panel.
   // Leave room for the photographed edge's antialiasing.
   ctx.save();
   ctx.translate(-2, 0);
@@ -125,9 +148,9 @@ export function HeroScroll() {
       const isPortrait = compact.matches;
       const scene = isPortrait ? portraitScene : landscapeScene;
 
-      let photo: ImageBitmap | HTMLImageElement, plate: ImageBitmap | HTMLImageElement;
+      let photo: ImageBitmap | HTMLImageElement, plate: typeof photo, cladding: typeof photo;
       try {
-        [photo, plate] = await Promise.all([loadImage(scene.photo), loadImage(scene.plate)]);
+        [photo, plate, cladding] = await Promise.all([loadImage(scene.photo), loadImage(scene.plate), loadImage(scene.cladding)]);
       } catch {
         return; // The static photo remains available if the animation assets fail.
       }
@@ -136,7 +159,7 @@ export function HeroScroll() {
       const roofDetail = new Path2D(scene.roofDetail);
       const leftForeground = new Path2D(scene.leftForeground);
       const panels = scene.pieces.map(piece => {
-        const panel = cutPanel(photo, isPortrait ? 4 : 8, piece);
+        const panel = cutPanel(photo, cladding, scene.claddingOrigin, isPortrait ? 4 : 8, piece);
         return {
           ...panel,
           reveal: cutReveal(plate, scene.plateOrigin, panel, isPortrait ? 12 : 24, roofDetail, leftForeground),
@@ -242,6 +265,13 @@ export function HeroScroll() {
             ctx!.drawImage(panel.image, panel.x, panel.y);
             ctx!.restore();
           }
+          // The planting fades back in over a panel as it settles behind it.
+          for (const {panel, loose} of positions) {
+            if (loose >= .2) continue;
+            ctx!.globalAlpha = 1 - smoothstep(loose / .2);
+            ctx!.drawImage(panel.planting, panel.x, panel.y);
+          }
+          ctx!.globalAlpha = 1;
         }
 
         cue.current?.style.setProperty('--assembly-progress', String(t));
