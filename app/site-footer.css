@@ -12,7 +12,7 @@
 .ft-top{width:calc(1177*var(--ft));margin:0 auto;padding:calc(55*var(--ft)) 0 calc(30*var(--ft));border-top:1px solid rgba(0,0,0,.1);display:grid;grid-template-columns:minmax(0,1fr) calc(268*var(--ft)) calc(74*var(--ft))}
 .ft-id{display:flex;align-items:center;gap:calc(18*var(--ft))}
 .ft-id img{width:calc(96*var(--ft));height:calc(50*var(--ft));flex:none}
-.ft-id h2{font:800 calc(49*var(--ft))/1.1 var(--font-display),sans-serif;letter-spacing:-.03em;text-transform:uppercase;white-space:nowrap}
+.ft-id h2{font:800 calc(49*var(--ft))/1.1 var(--font-display),sans-serif;letter-spacing:.01em;text-transform:uppercase;white-space:nowrap}
 .ft .ft-tag{font-size:calc(21*var(--ft));font-weight:500;letter-spacing:.04em;line-height:1.45;margin-top:calc(15*var(--ft))}
 .ft-group{display:inline-flex;align-items:center;gap:6px;margin-top:calc(14*var(--ft));font-size:calc(14.9*var(--ft));font-weight:600;line-height:1.45;text-transform:uppercase;color:var(--brown)}
 .ft-group svg{width:calc(12*var(--ft));height:calc(12*var(--ft));transition:translate .3s cubic-bezier(.2,.8,.2,1)}
@@ -41,11 +41,10 @@
 .ft-bar{width:calc(1177*var(--fu));margin:0 auto;padding:calc(18*var(--fu)) 0 calc(22*var(--fu));border-top:1px solid rgba(0,0,0,.1);display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:max(12px,calc(13.5*var(--fu)))}
 .ft-bar button{flex:none;padding:.5em .9em;border:1px solid currentColor;border-radius:999px;background:none;color:inherit;line-height:1.25;cursor:pointer;transition:background .25s,color .25s}
 .ft-word{position:relative;width:calc(1177*var(--fu));margin:0 auto;padding:calc(10*var(--fu)) 0 calc(18*var(--fu))}
-/* 98 gives CONNECTED VENTURES the same width as CONNECTED GROUP at 117 */
-.ft-word p{width:max-content;margin:0 auto;font:800 calc(98*var(--fu))/.82 var(--font-display),sans-serif;letter-spacing:-.035em;white-space:nowrap;color:#8a7b74;user-select:none}
+.ft-word p{width:max-content;margin:0 auto;font:800 calc(98*var(--fu))/.82 var(--font-display),sans-serif;letter-spacing:.01em;white-space:nowrap;color:#8a7b74;user-select:none}
 .ft.std-word .ft-word{width:auto}
-/* same letter size as CONNECTED GROUP (117); the word is 11.86em wide, so 8.09vw keeps it inside 96% of the screen */
-.ft.std-word .ft-word p{font-size:min(calc(117*var(--fu)),8.09vw)}
+/* 106, a little under CONNECTED GROUP's 117; the word is 12.6em wide, so 7.6vw keeps it inside 96% of the screen */
+.ft.std-word .ft-word p{font-size:min(calc(106*var(--fu)),7.6vw)}
 .ft-word.is-ready p{color:transparent}
 .ft-word canvas{position:absolute;left:0;top:0;pointer-events:none}
 
@@ -89,5 +88,5 @@
   .ft-bar{width:auto;margin:0 calc(19*var(--fm));padding:calc(18*var(--fm)) 0 calc(22*var(--fm));font-size:11px}
   .ft-word{width:auto;padding:calc(10*var(--fm)) 0 calc(18*var(--fm))}
   .ft-word p{font-size:calc(98*30.3/117*var(--fm))}
-  .ft.std-word .ft-word p{font-size:min(calc(30.3*var(--fm)),8.09vw)}
+  .ft.std-word .ft-word p{font-size:min(calc(30.3*var(--fm)),7.6vw)}
 }
