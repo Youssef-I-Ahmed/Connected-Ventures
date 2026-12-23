@@ -16,6 +16,7 @@ import {EmpowerChat} from './empower-chat';
 import {PuzzleEdge} from './puzzle-edge';
 import {STANDARD as STD} from './standard';
 import {SiteFooter} from './site-footer';
+import {foldNav} from './nav-fold';
 type Page='home'|'about'|'subsidiaries'|'services'|'why-us'|'careers'|'contact';
 const routes:[Page,string,string][]=[['home','Home','/'],['about','About','/about'],['subsidiaries','Subsidiaries','/subsidiaries'],['services','SERVICES','/services'],['why-us','Why Us','/why-us'],['careers','Careers','/careers'],['contact','Connect','/contact']];
 const about=data.about.find(t=>t.text.startsWith('As the business'))!.text;
@@ -43,15 +44,22 @@ const framework=[
 ['Build the Foundations','Establish the structure, processes, resources, and people required.'],
 ['Bring It to Life','Translate the plan into practical implementation and execution.'],
 ['Enable Sustainable Growth','Strengthen the business and create the foundations for its next stage.']];
+// the button's mark is the logo file itself; each piece gets its turn and the side it comes in from
+const drawMark=async(btn:HTMLElement)=>{const svg=await fetch('/assets/logo.svg').then(r=>r.ok?r.text():'').catch(()=>'');if(!svg.startsWith('<svg'))return;btn.innerHTML=svg;btn.querySelector('svg')!.setAttribute('aria-hidden','true');
+btn.querySelectorAll('path').forEach((p,i)=>{const a=i*2.4;p.style.cssText=`--p:${i};--px:${Math.round(Math.cos(a)*26)}px;--py:${Math.round(Math.sin(a)*26)}px`;});};
 // The header leaves on scroll down (past 140px) and is back on any scroll up; the menu, keyboard focus and reduced motion keep it there.
 function Header({page}:{page:Page}){const [open,setOpen]=useState(false);const head=useRef<HTMLElement>(null);
-useEffect(()=>{const el=head.current;if(!STD.navHide||!el)return;const still=matchMedia('(prefers-reduced-motion: reduce)').matches;let last=scrollY,raf=0;
+useEffect(()=>{const el=head.current;if(!STD.navHide||!el)return;const still=matchMedia('(prefers-reduced-motion: reduce)').matches,logo=el.querySelector<HTMLElement>('.logo')!;
+const fold=STD.navFold?foldNav({host:el,nav:el.querySelector('nav')!,mark:'<img src="/assets/logo.svg" alt="" width="30" style="filter:brightness(0) invert(1)"/>'}):null;if(fold)drawMark(fold.btn);
+let last=scrollY,raf=0;
 const update=()=>{raf=0;const y=scrollY;el.toggleAttribute('data-solid',y>140);
-const b=el.querySelector('.logo')!.getBoundingClientRect(),by=b.top-el.getBoundingClientRect().top+b.height/2,bx=b.left+b.width/2;
+const b=logo.getBoundingClientRect(),by=logo.parentElement!.offsetTop+b.height/2, // its place in the header, also while it is away
+bx=b.left+b.width/2;
 el.toggleAttribute('data-light',[...document.querySelectorAll('.hz,.ct-a,.wp-frame')].some(d=>{const r=d.getBoundingClientRect();return r.top<=by&&r.bottom>by&&r.left<=bx&&r.right>bx;}));
-if(y<=140||y<last-4||el.hasAttribute('data-menu'))el.removeAttribute('data-away');else if(y>last+4&&!still)el.setAttribute('data-away','');last=y;};
+const folds=!!fold?.wide();fold?.set(y>140);
+if(folds||y<=140||y<last-4||el.hasAttribute('data-menu'))el.removeAttribute('data-away');else if(y>last+4&&!still)el.setAttribute('data-away','');last=y;};
 const onScroll=()=>{if(!raf)raf=requestAnimationFrame(update);},onFocus=()=>el.removeAttribute('data-away');
-addEventListener('scroll',onScroll,{passive:true});el.addEventListener('focusin',onFocus);update();return()=>{cancelAnimationFrame(raf);removeEventListener('scroll',onScroll);el.removeEventListener('focusin',onFocus);};},[]);
+addEventListener('scroll',onScroll,{passive:true});el.addEventListener('focusin',onFocus);update();addEventListener('resize',onScroll);return()=>{cancelAnimationFrame(raf);fold?.stop();removeEventListener('scroll',onScroll);removeEventListener('resize',onScroll);el.removeEventListener('focusin',onFocus);};},[]);
 useEffect(()=>{if(!open)return;const esc=(e:KeyboardEvent)=>{if(e.key==='Escape')setOpen(false);};addEventListener('keydown',esc);return()=>removeEventListener('keydown',esc);},[open]);
 return <header ref={head} data-menu={open?'':undefined} className={'header'+(STD.headerSizes?' std-size':'')+(STD.activeTab?' std-tab':'')+(STD.navHide?' std-hide':'')+(STD.fullMenu?' std-menu':'')}><Link href="/" aria-label="Connected Ventures home"><img src="/assets/logo.svg" className="logo" alt="Connected Ventures"/></Link><button className="menu" onClick={()=>setOpen(!open)} aria-expanded={open} aria-controls="main-navigation" aria-label={open?'Close menu':'Open menu'}>{STD.fullMenu?<><span/><span/><span/></>:open?'Close':'Menu'}</button><nav id="main-navigation" className={open?'open':''}>{routes.map(([key,label,url],i)=><Link key={key} href={url} style={{'--i':i} as CSSProperties} aria-current={page===key?'page':undefined} onClick={()=>setOpen(false)}>{label}</Link>)}</nav></header>}
 function Mission(){return <div className="mission-puzzle"><img src="/assets/mission-puzzle.svg" alt="" aria-hidden="true"/><article className="mission"><h3>MISSION</h3><p>{mission}</p></article><article className="vision"><h3>VISION</h3><p>{vision}</p></article></div>}
