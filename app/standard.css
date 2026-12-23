@@ -50,3 +50,38 @@ html:has(.std-menu[data-menu]){overflow:hidden}
 
 /* a solid nav has nothing to blur, and blurring a moving page costs a lot of drawing */
 @media(min-width:768px){.site .header.std-hide[data-solid] nav{backdrop-filter:none;-webkit-backdrop-filter:none}}
+
+/* ---------- Folding header (switch: navFold, app/nav-fold.ts), from 768px up: one round button in the corner past the top.
+   Phones keep the header above that hides and comes back ---------- */
+.fold-btn{display:none}
+@media(min-width:768px){
+.site .header.std-hide[data-folds]{--fold-out:cubic-bezier(.22,1,.36,1);--ground:#33201a;--light:#ebe6e1;--ring:rgb(235 230 225/.38)}
+.site .header.std-hide[data-folds]{pointer-events:none}
+/* the button: 47, as high as the pill, 40 from the edge */
+.site .header.std-hide[data-folds] .fold-btn{position:absolute;z-index:3;top:calc(22 * var(--hu));inset-inline-end:calc(40 * var(--hu));width:max(44px,calc(47 * var(--hu)));height:max(44px,calc(47 * var(--hu)));padding:0;display:grid;place-items:center;border:0;border-radius:50%;background:var(--ground);box-shadow:0 0 0 1px var(--ring),0 6px 22px rgb(0 0 0/.22);cursor:pointer;pointer-events:auto;scale:0;visibility:hidden;transition:scale .45s var(--fold-out),visibility 0s .45s}
+.site .header.std-hide[data-folds] .fold-btn::after{content:"";position:absolute;inset:-12px;border-radius:50%} /* easier to reach */
+.site .header.std-hide[data-folds] .fold-btn:focus-visible{outline:2px solid var(--light);outline-offset:4px}
+.site .header.std-hide[data-folds][data-folded] .fold-btn{scale:1;visibility:visible;transition:scale .6s cubic-bezier(.34,1.56,.64,1) .18s,visibility 0s}
+.site .header.std-hide[data-folds][data-fold-open] .fold-btn{scale:1.06;transition-delay:0s}
+/* the mark: the logo, whose puzzle pieces come in one after the other */
+.site .header.std-hide[data-folds] .fold-btn svg{display:block;width:66%;height:auto;overflow:visible}
+.site .header.std-hide[data-folds] .fold-btn path{fill:var(--light);transform-box:fill-box;transform-origin:center}
+.site .header.std-hide[data-folds][data-folded] .fold-btn path{animation:fold-piece .7s var(--fold-out) calc(.25s + var(--p,0) * 70ms) both}
+.site .header.std-hide[data-folds][data-fold-open] .fold-btn path{animation:fold-piece-2 .7s var(--fold-out) calc(var(--p,0) * 60ms) both}
+/* the logo leaves */
+.site .header.std-hide[data-folds] >a{transition:translate .55s cubic-bezier(.2,.8,.2,1)}
+.site .header.std-hide[data-folds][data-folded] >a{translate:0 calc(-130 * var(--hu))}
+/* the pill beside the button, 8px apart, on the same ground */
+.site .header.std-hide[data-folds] nav{clip-path:inset(-30px round 60px);transition:translate .6s var(--fold-out),clip-path .6s var(--fold-out),background-color .3s,visibility 0s}
+.site .header.std-hide[data-folds][data-folded] nav{translate:var(--nav-x) var(--nav-y);clip-path:inset(0 round 60px);border-color:transparent;background:var(--ground);color:var(--light);box-shadow:inset 0 0 0 1px var(--ring);-webkit-backdrop-filter:none;backdrop-filter:none}
+.site .header.std-hide[data-folds][data-folded]:not([data-fold-open]) nav{clip-path:inset(0 0 0 100% round 60px);visibility:hidden;transition:translate .6s var(--fold-out),clip-path .45s cubic-bezier(.5,0,.2,1),background-color .3s,visibility 0s .6s}
+[dir=rtl] .site .header.std-hide[data-folds][data-folded]:not([data-fold-open]) nav{clip-path:inset(0 100% 0 0 round 60px)}
+.site .header.std-hide[data-folds] nav a{transition:scale .3s cubic-bezier(.34,1.56,.64,1),transform .3s cubic-bezier(.34,1.56,.64,1),background-color .3s,translate .5s var(--fold-out) var(--d,0s),opacity .3s var(--d,0s)}
+.site .header.std-hide[data-folds][data-folded] nav a{color:var(--light)}
+.site .header.std-hide[data-folds][data-folded] nav a[aria-current=page]::before{background:rgb(235 230 225/.22)}
+.site .header.std-hide[data-folds][data-folded]:not([data-fold-open]) nav a{translate:46px 0;opacity:0;transition-delay:0s}
+[dir=rtl] .site .header.std-hide[data-folds][data-folded]:not([data-fold-open]) nav a{translate:-46px 0}
+}
+@media(prefers-reduced-motion:reduce){.site .header.std-hide[data-folds],.site .header.std-hide[data-folds] *,.site .header.std-hide[data-folds] .fold-btn *{transition:none!important;animation:none!important}}
+@keyframes fold-piece{from{opacity:0;transform:translate(var(--px,0),var(--py,0)) rotate(50deg)}}
+@keyframes fold-piece-2{from{opacity:0;transform:translate(var(--px,0),var(--py,0)) rotate(50deg)}}
