@@ -10,6 +10,7 @@ import './hero-scroll.css';
 const FRAME_COUNT = 144;
 const MAX_CANVAS_PIXELS = 3_000_000;
 const SHADOW_ROOM = 40; // around a panel's shadow, in photo pixels
+const GLINT = .07; // scroll progress over which light crosses a piece that has just landed
 const FLOAT_TRAVEL = 56; // the longest idle drift of a panel, in landscape photo pixels
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 const smoothstep = (t: number) => t * t * (3 - 2 * t);
@@ -21,7 +22,7 @@ function loadImage(src: string) {
   return image.decode().then(() => createImageBitmap(image)).catch(() => image.decode().then(() => image));
 }
 
-function cutPanel(photo: CanvasImageSource, lift: number, piece: typeof landscapeScene.pieces[number]) {
+function cutPanel(cladding: CanvasImageSource, [layerX, layerY]: readonly [number, number], lift: number, piece: typeof landscapeScene.pieces[number]) {
   const outline = new Path2D(piece.path);
   // The paths contain only absolute coordinates. Counting Bézier control points
   // as well as endpoints gives a conservative crop without flattening the curves.
@@ -36,7 +37,22 @@ function cutPanel(photo: CanvasImageSource, lift: number, piece: typeof landscap
   const ctx = image.getContext('2d')!;
   ctx.translate(-x, -y);
   ctx.clip(outline);
-  ctx.drawImage(photo, x, y, image.width, image.height, x, y, image.width, image.height);
+  ctx.drawImage(cladding, layerX, layerY);
+
+  // The panel's bronze side, built once from its own silhouette.
+  const tint = document.createElement('canvas');
+  tint.width = image.width;
+  tint.height = image.height;
+  const bronze = tint.getContext('2d')!;
+  bronze.drawImage(image, 0, 0);
+  bronze.globalCompositeOperation = 'source-in';
+  bronze.fillStyle = '#2e211b';
+  bronze.fillRect(0, 0, tint.width, tint.height);
+  const side = document.createElement('canvas');
+  side.width = image.width + Math.ceil(lift);
+  side.height = image.height + Math.ceil(lift);
+  const thick = side.getContext('2d')!;
+  for (let step = lift; step > 0; step--) thick.drawImage(tint, step * .4, step);
 
   // The soft shadow is painted once, at a quarter of the size; blurring it again on every frame is slow.
   const shadow = document.createElement('canvas');
@@ -50,7 +66,7 @@ function cutPanel(photo: CanvasImageSource, lift: number, piece: typeof landscap
   soft.shadowOffsetX = 2000;
   soft.shadowOffsetY = lift * .75 / 4;
   soft.fill(outline);
-  return {...piece, outline, image, shadow, x, y};
+  return {...piece, outline, image, side, shadow, x, y};
 }
 
 function cutReveal(
@@ -125,9 +141,9 @@ export function HeroScroll() {
       const isPortrait = compact.matches;
       const scene = isPortrait ? portraitScene : landscapeScene;
 
-      let photo: ImageBitmap | HTMLImageElement, plate: ImageBitmap | HTMLImageElement;
+      let photo: CanvasImageSource, plate: CanvasImageSource, cladding: CanvasImageSource, front: CanvasImageSource;
       try {
-        [photo, plate] = await Promise.all([loadImage(scene.photo), loadImage(scene.plate)]);
+        [photo, plate, cladding, front] = await Promise.all([scene.photo, scene.plate, scene.cladding, scene.front].map(loadImage));
       } catch {
         return; // The static photo remains available if the animation assets fail.
       }
@@ -136,13 +152,13 @@ export function HeroScroll() {
       const roofDetail = new Path2D(scene.roofDetail);
       const leftForeground = new Path2D(scene.leftForeground);
       const panels = scene.pieces.map(piece => {
-        const panel = cutPanel(photo, isPortrait ? 4 : 8, piece);
+        const panel = cutPanel(cladding, scene.layerOrigin, isPortrait ? 5 : 11, piece);
         return {
           ...panel,
           reveal: cutReveal(plate, scene.plateOrigin, panel, isPortrait ? 12 : 24, roofDetail, leftForeground),
         };
       });
-      const assembledAt = Math.max(...panels.map(panel => panel.pose[4]));
+      const assembledAt = Math.max(...panels.map(panel => panel.pose.finish));
       const title = animateTitle ? prepareHeroHeadline(heading, sceneElement!, tagline, assembledAt) : undefined;
       const float = createFloat(FLOAT.building, panels.length);
       const pointer = {x: 0, y: 0, strength: 0};
@@ -186,8 +202,8 @@ export function HeroScroll() {
           }
           pointer.strength += ((mouse ? FLOAT.mouse : 0) - pointer.strength) * (1 - Math.exp(-seconds * 5));
           float.step(seconds, panels.map(({pivot, pose}) => ({
-            x: (left + (pivot[0] + pose[0]) * scale) / width,
-            y: (top + (pivot[1] + pose[1]) * scale) / width,
+            x: (left + (pivot[0] + pose.x) * scale) / width,
+            y: (top + (pivot[1] + pose.y) * scale) / width,
           })), pointer);
           title?.float(seconds, pointer);
           if (bounds.bottom > 0 && bounds.top < innerHeight) raf = requestAnimationFrame(draw);
@@ -204,14 +220,18 @@ export function HeroScroll() {
         ctx!.imageSmoothingQuality = 'high';
         ctx!.drawImage(photo, 0, 0);
 
-        if (t < assembledAt) {
+        if (t < assembledAt + GLINT) {
           const positions = panels.map((panel, index) => {
             const drift = float.offsets[index], reach = FLOAT_TRAVEL * (isPortrait ? .45 : 1);
-            const [restX, restY, restAngle, start, finish] = panel.pose;
-            const x = restX + drift.x * reach, y = restY + drift.y * reach, angle = restAngle + drift.angle;
-            const progress = clamp((t - start) / (finish - start));
+            const {pose} = panel;
+            const progress = clamp((t - pose.start) / (pose.finish - pose.start));
             const loose = 1 - smoothstep(progress);
-            return {panel, loose, x, y, angle};
+            // A piece straightens first and then slides straight in, so its tab meets the socket.
+            const turn = 1 - smoothstep(clamp(progress / .72));
+            const x = (pose.x + drift.x * reach) * loose;
+            const y = Math.min(0, pose.y + drift.y * reach) * loose; // never into the ground
+            const glint = clamp((t - pose.finish) / GLINT);
+            return {panel, loose, x, y, angle: (pose.angle + drift.angle) * turn, size: 1 - (1 - pose.scale) * loose, glint};
           });
           // Only reveal the areas behind panels that have moved. When one lands,
           // its immediate surroundings return to the original photo with it.
@@ -222,26 +242,38 @@ export function HeroScroll() {
           }
           ctx!.globalAlpha = 1;
           positions.sort((a, b) => a.loose - b.loose);
-          for (const {panel, loose, x, y, angle} of positions) {
+          for (const {panel, loose, x, y, angle, size, glint} of positions) {
             const [cx, cy] = panel.pivot;
-            const lift = loose * (isPortrait ? 4 : 8);
             ctx!.save();
-            ctx!.translate(cx + x * loose, cy + y * loose);
-            ctx!.rotate(angle * loose * Math.PI / 180);
+            ctx!.translate(cx + x, cy + y);
+            ctx!.rotate(angle * Math.PI / 180);
+            ctx!.scale(size, size);
             ctx!.translate(-cx, -cy);
-            if (lift > .15) {
-              // The bronze edge is drawn behind the photo and disappears on contact.
-              ctx!.translate(lift * .33, lift);
-              ctx!.globalAlpha = loose;
+            if (loose > .002) {
+              // The shadow and the bronze side disappear on contact.
+              ctx!.globalAlpha = clamp(loose * 4);
               ctx!.drawImage(panel.shadow, panel.x - SHADOW_ROOM, panel.y - SHADOW_ROOM, panel.shadow.width * 4, panel.shadow.height * 4);
+              ctx!.drawImage(panel.side, panel.x, panel.y);
               ctx!.globalAlpha = 1;
-              ctx!.fillStyle = 'rgba(46, 33, 27, .9)';
-              ctx!.fill(panel.outline);
-              ctx!.translate(-lift * .33, -lift);
             }
             ctx!.drawImage(panel.image, panel.x, panel.y);
+            if (glint > 0 && glint < 1) {
+              // A band of light crosses the piece as it locks into place.
+              const {width: w, height: h} = panel.image;
+              const middle = glint * 1.6 - .3, stop = (at: number) => clamp(middle + at);
+              const light = ctx!.createLinearGradient(panel.x, panel.y, panel.x + w, panel.y + h);
+              light.addColorStop(stop(-.3), 'rgba(255, 226, 190, 0)');
+              light.addColorStop(stop(0), 'rgba(255, 226, 190, .42)');
+              light.addColorStop(stop(.3), 'rgba(255, 226, 190, 0)');
+              ctx!.globalCompositeOperation = 'soft-light';
+              ctx!.fillStyle = light;
+              ctx!.fill(panel.outline);
+              ctx!.globalCompositeOperation = 'source-over';
+            }
             ctx!.restore();
           }
+          // The trees and lamps stand in front of the building, so the pieces pass behind them.
+          ctx!.drawImage(front, scene.layerOrigin[0], scene.layerOrigin[1]);
         }
 
         cue.current?.style.setProperty('--assembly-progress', String(t));

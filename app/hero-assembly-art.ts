@@ -2,7 +2,6 @@ type Point = [number, number];
 type Curve = [Point, Point, Point];
 type Seam = [Point, Point, ...Curve[]];
 type Rails = [outer: string, inner: string];
-type Pose = [x: number, y: number, angle: number, start: number, finish: number];
 
 export const PORTRAIT = '(max-width: 1100px) and (max-aspect-ratio: 6/5)';
 
@@ -32,12 +31,12 @@ function trace([outer, inner, ...curves]: Seam, reverse: boolean) {
   }).reverse().join(' ');
 }
 
-function band(seams: Seam[], rails: Rails[], poses: Pose[]) {
+function band(seams: Seam[], rails: Rails[], tilts: number[]) {
   return rails.map(([outer, inner], i) => ({
     path: `M${seams[i][0].join(' ')} ${outer} ${trace(seams[i + 1], false)} ${inner} ${trace(seams[i], true)} Z`,
     // The four seam endpoints give a stable rotation pivot for the curved panels.
     pivot: [0, 1].map(axis => (seams[i][0][axis] + seams[i][1][axis] + seams[i + 1][0][axis] + seams[i + 1][1][axis]) / 4),
-    pose: poses[i],
+    tilt: tilts[i],
   }));
 }
 
@@ -52,6 +51,35 @@ const mobileCrown: Seam = [[265, 685], [290, 790],
   [[267, 735], [266, 745], [267, 751]], [[271, 761], [282, 773], [290, 790]],
 ];
 
+/**
+ * The opening picture: the finished sign pulled apart from the ground up, every piece still
+ * next to its own place. The higher a piece belongs, the further it is lifted, so nothing
+ * sinks into the plaza. The pieces then land from the lowest to the highest.
+ */
+function explode(pieces: ReturnType<typeof band>, {ground, middle, rings, lift, rise, part, open}: {
+  ground: number; middle: number; rings: [number, number];
+  lift: number; // every piece leaves the ground by this much
+  rise: number; // and by this share of its height
+  part: number; // how far the two rings move apart
+  open: number; // how far each ring opens sideways
+}) {
+  const order = [...pieces].sort((a, b) => b.pivot[1] - a.pivot[1]);
+  return pieces.map((piece, index) => {
+    // The sixth and seventh pieces are the band that crosses from one ring to the other.
+    const ring = index < 6 ? rings[0] : index > 6 ? rings[1] : piece.pivot[0];
+    const start = .03 + order.indexOf(piece) * .049;
+    return {
+      ...piece,
+      pose: {
+        x: (piece.pivot[0] - middle) * part + (piece.pivot[0] - ring) * open,
+        y: -(ground - piece.pivot[1]) * rise - lift,
+        angle: piece.tilt * 1.5, scale: .86, start, finish: start + .29,
+      },
+    };
+  });
+}
+
+// The edge of the sky and the trees in front of the lower left panel, for the repair behind it.
 const desktopLeftEdgeAboveTrees = 'C1009 826 1026 851 1047 865 L1057 881 L1071 887 L1080 906';
 
 const desktopLeft = band([
@@ -75,34 +103,27 @@ const desktopLeft = band([
 ], [
   ['C1192 378 1116 429 1054 514', 'C1250 592 1293 565 1352 561'],
   ['C1009 586 982 682 998 775', 'C1158 740 1187 668 1213 628'],
-  [`${desktopLeftEdgeAboveTrees} L1092 911 L1102 928 C1117 955 1135 975 1157 991`, 'C1210 874 1181 825 1164 762'],
+  ['C1010 848 1070 935 1157 991', 'C1210 874 1181 825 1164 762'],
   ['C1220 1029 1328 1021 1419 997', 'C1339 896 1287 899 1257 892'],
   ['C1495 970 1551 924 1589 861', 'C1474 810 1432 853 1375 885'],
-], [
-  [-112, -127, -13, .44, .83], [-72, -20, -8, .54, .93],
-  [-103, 100, 11, .57, .96], [-24, 129, -10, .49, .88], [58, 100, 13, .44, .83],
-]);
+], [5, -4, 5, -4, 5]);
 
 const desktopRight = band([
   desktopCrown,
-  joint([1572, 484], [1468, 590], -.16),
-  joint([1849, 838], [1744, 928], .16),
+  joint([1572, 484], [1474, 590], -.16),
+  joint([1856, 830], [1766, 934], .16),
   joint([2102, 880], [2166, 1009], -.15),
   joint([2195, 661], [2413, 658], .14),
   joint([2133, 567], [2279, 394], -.13),
   [[1771, 648], [1704, 508], [[1784, 607], [1710, 558], [1704, 508]]],
 ], [
   ['C1396 360 1489 389 1572 484', 'C1437 572 1390 556 1352 561'],
-  ['C1682 627 1765 774 1849 838', 'C1658 844 1576 716 1468 590'],
-  ['C1907 887 2037 914 2102 880', 'C2016 1052 1845 1019 1744 928'],
-  ['C2159 852 2227 747 2195 661', 'C2412 714 2399 768 2367 815 L2353 814 L2344 819 L2320 803 L2309 818 L2294 821 L2287 847 L2262 840 L2248 853 L2232 856 L2231 872 L2212 891 L2211 918 L2196 924 L2199 943 L2185 954 L2190 981 L2168 989 L2166 1009'],
+  ['C1660 580 1775 755 1856 830', 'C1668 826 1580 712 1474 590'],
+  ['C1907 887 2037 914 2102 880', 'C2016 1052 1868 1030 1766 934'],
+  ['C2159 852 2227 747 2195 661', 'C2409 812 2314 962 2166 1009'],
   ['C2189 624 2154 586 2133 567', 'C2349 443 2404 535 2413 658'],
   ['C2101 535 2049 516 1999 517 C1936 517 1895 534 1862 554 C1816 584 1804 618 1771 648', 'C1821 323 2095 226 2279 394'],
-], [
-  [3, -175, 11, .34, .74], [54, -70, -9, .27, .68],
-  [73, 133, -10, .22, .60], [31, 110, 8, .14, .51],
-  [5, -73, 7, .04, .42], [-22, -140, -9, 0, .40],
-]);
+], [-4, 5, -5, 4, -2, 2]);
 
 const mobileLeft = band([
   mobileCrown,
@@ -119,51 +140,48 @@ const mobileLeft = band([
     [[220, 983], [203, 991], [207, 977]], [[209, 971], [212, 965], [214, 961]],
     [[224, 962], [233, 965], [247, 967]]],
   [[320, 1019], [304, 960],
-    [[318, 1013], [309, 995], [316, 991]], [[325, 988], [339, 989], [343, 980]],
-    [[351, 962], [330, 957], [322, 968]], [[314, 978], [309, 968], [304, 960]]],
+    [[323, 1006], [318, 996], [323, 994]], [[331, 991], [343, 990], [345, 980]],
+    [[347, 965], [328, 960], [321, 972]], [[315, 983], [311, 969], [304, 960]]],
   [[419, 949], [375, 884]],
 ], [
   ['C210 691 167 710 131 757', 'C240 801 268 790 290 790'],
   ['C102 791 85 846 98 899', 'C192 874 208 846 221 826'],
-  ['C102 923 111 945 127 961 L139 955 L150 960 L156 971 L167 972 L177 989 L182 1013 C190 1024 198 1027 202 1028', 'C226 959 201 929 194 893'],
+  ['C106 950 146 1002 202 1028', 'C226 959 201 929 194 893'],
   ['C235 1040 280 1037 320 1019', 'C286 970 268 973 247 967'],
   ['C359 1005 399 980 419 949', 'C360 917 333 949 304 960'],
-], [
-  [-11, -77, -13, .43, .82], [13, -33, -7, .51, .89],
-  [6, 43, 8, .56, .95], [0, 64, -9, .47, .86], [37, 52, 14, .38, .79],
-]);
+], [5, -4, 5, -4, 5]);
 
 const mobileRight = band([
   mobileCrown,
-  joint([397, 748], [355, 809], -.15),
-  joint([546, 933], [450, 977], .16),
+  joint([397, 748], [360, 807], -.15),
+  joint([550, 929], [484, 965], .2),
   joint([658, 962], [681, 1027], -.14),
   joint([703, 852], [812, 848], .15),
   joint([670, 800], [754, 727], -.14),
   [[508, 849], [474, 767], [[515, 811], [478, 789], [474, 767]]],
 ], [
   ['C320 680 361 702 397 748', 'C334 796 310 787 290 790'],
-  ['C456 826 510 889 546 933', 'C411 943 382 863 355 809'],
-  ['C574 963 622 975 658 962', 'C597 1047 515 1050 450 977'],
-  ['C691 940 724 900 703 852', 'C813 896 797 935 769 972 L762 973 L751 958 L741 959 L730 943 L721 951 L710 951 L709 968 L695 976 L694 989 L685 1000 L681 1027'],
+  ['C466 826 516 893 550 929', 'C440 915 402 850 360 807'],
+  ['C574 963 622 975 658 962', 'C597 1047 540 1030 484 965'],
+  ['C691 940 724 900 703 852', 'C812 926 756 1007 681 1027'],
   ['C698 832 681 812 670 800', 'C786 755 807 796 812 848'],
   ['C651 786 631 781 608 781 C577 782 551 795 536 812 C523 824 514 839 508 849', 'C550 671 655 627 754 727'],
-], [
-  [1, -94, 9, .29, .69], [24, -39, -10, .26, .64],
-  [34, 66, -13, .21, .60], [-16, 60, 9, .10, .50],
-  [-15, -47, 8, .04, .42], [-15, -89, -9, 0, .41],
-]);
+], [-4, 5, -5, 4, -2, 2]);
 
 export const landscapeScene = {
   photo: '/assets/hero.webp', plate: '/assets/hero-backdrop-landscape.webp',
-  width: 2560, height: 1440, plateOrigin: [959, 273] as const, pieces: [...desktopLeft, ...desktopRight],
+  width: 2560, height: 1440, plateOrigin: [959, 273] as const, 
+  cladding: '/assets/hero-cladding-landscape.webp', front: '/assets/hero-front-landscape.webp', layerOrigin: [960, 280] as const,
+  pieces: explode([...desktopLeft, ...desktopRight], {ground: 1012, middle: 1703, rings: [1320, 2060], lift: 18, rise: .24, part: .08, open: .2}),
   roofDetail: 'M1400 604 C1427 605 1454 610 1468 614 C1491 620 1506 644 1517 661 L1517 692 L1499 712 L1400 712 Z',
   leftForeground: `M935 775 H998 ${desktopLeftEdgeAboveTrees} C1046 916 987 921 935 921 Z`,
 };
 
 export const portraitScene = {
   photo: '/assets/hero-vertical.webp', plate: '/assets/hero-backdrop-portrait.webp',
-  width: 900, height: 1592, plateOrigin: [77, 654] as const, pieces: [...mobileLeft, ...mobileRight],
+  width: 900, height: 1592, plateOrigin: [77, 654] as const, 
+  cladding: '/assets/hero-cladding-portrait.webp', front: '/assets/hero-front-portrait.webp', layerOrigin: [70, 640] as const,
+  pieces: explode([...mobileLeft, ...mobileRight], {ground: 1030, middle: 452, rings: [270, 634], lift: 12, rise: .4, part: 0, open: .06}),
   roofDetail: 'M303 810 C319 811 334 815 344 821 C354 826 364 839 370 850 L374 873 L350 883 L303 876 Z',
   leftForeground: 'M69 912 H100 C105 930 113 947 127 960 C110 972 93 978 69 978 Z',
 };

@@ -7,9 +7,9 @@ type FloatMotion = {
 };
 
 export const FLOAT: {building: FloatMotion; text: FloatMotion; mouse: number} = {
-  building: {amount: .65, speed: .4, tilt: .2},
-  text: {amount: .65, speed: .4, tilt: .1},
-  mouse: 1.05, // how far the pieces back away from the pointer
+  building: {amount: .22, speed: .5, tilt: .08},
+  text: {amount: .2, speed: .5, tilt: .06},
+  mouse: .5, // how far the pieces back away from the pointer
 };
 
 const MAX_TILT = 14; // degrees

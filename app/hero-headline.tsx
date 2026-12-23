@@ -2,10 +2,17 @@ import {Fragment} from 'react';
 import {createFloat, FLOAT, type Pointer} from './hero-float';
 
 const WORDS = [['CON', 'NEC', 'TIONS'], ['TH', 'AT'], ['EM', 'POW', 'ER.']];
-const PRESET = {
-  x: .42, y: .85, angle: 0, size: .08, swap: .65, seed: 7,
-  start: .31, end: 1, stagger: .6, guard: true,
-};
+/**
+ * Where each chunk waits, in em and degrees. Every chunk stays beside its own place and in
+ * reading order, so the title can be read at any moment and no two chunks ever cross.
+ */
+const RESTS = [
+  {x: 0, y: -.34, angle: -4}, {x: .16, y: -.06, angle: 3}, {x: .34, y: -.36, angle: -2.5},
+  {x: 0, y: .02, angle: 3}, {x: .1, y: .22, angle: -4}, {x: .2, y: .02, angle: 3},
+  {x: .32, y: .22, angle: -3}, {x: .44, y: .02, angle: 4},
+];
+const START = .1; // scroll progress at which the first chunk sets off
+const STAGGER = .55; // share of the scroll spent on waiting for one's turn
 const FLOAT_TRAVEL = .3; // the longest idle drift, in em
 const CAP_BOX = .76; // height of the capitals with a little air, in em; the text has no descenders
 
@@ -13,56 +20,6 @@ const clamp = (value: number, min = 0, max = 1) => Math.min(Math.max(value, min)
 /** Keeps a resting place far enough from its limits for the piece to float. */
 const withRoom = (value: number, min: number, max: number, room: number) =>
   max - min < room * 2 ? (min + max) / 2 : clamp(value, min + room, max - room);
-
-function randomFrom(seed: number) {
-  return () => {
-    seed = (seed + 1831565813) | 0;
-    let value = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-    value ^= value + Math.imul(value ^ (value >>> 7), 61 | value);
-    return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-const orderByDraw = (values: number[], random: () => number) => values
-  .map(value => ({value, draw: random()}))
-  .sort((a, b) => a.draw - b.draw)
-  .map(({value}) => value);
-
-function arrangeChunks() {
-  const random = randomFrom(PRESET.seed);
-  const magnitude = () => .45 + .55 * random();
-  const chunks = WORDS.flat().map((_, index) => {
-    const parity = index % 2 ? 1 : -1;
-    const direction = random() < .82 ? parity : -parity;
-    return {
-      x: (random() < .5 ? -1 : 1) * magnitude(),
-      y: direction * magnitude(),
-      angle: (random() < .72 ? -direction : direction) * magnitude(),
-      scale: random() * 2 - 1,
-      rank: random(),
-    };
-  });
-  [...chunks].sort((a, b) => a.rank - b.rank)
-    .forEach((chunk, index) => { chunk.rank = index / (chunks.length - 1); });
-
-  const swapRandom = randomFrom(PRESET.seed + 977);
-  const order = orderByDraw(chunks.map((_, index) => index), swapRandom);
-  const neighbors = order.map(() => orderByDraw([1, -1, 2, -2, 3, -3], swapRandom));
-  const swaps = new Map<number, number>();
-  const swapCount = Math.round(PRESET.swap * chunks.length / 2);
-  for (const [index, from] of order.entries()) {
-    if (swaps.size >= swapCount * 2) break;
-    if (swaps.has(from)) continue;
-    const to = neighbors[index].map(offset => from + offset)
-      .find(candidate => candidate >= 0 && candidate < chunks.length && !swaps.has(candidate));
-    if (to === undefined) continue;
-    swaps.set(from, to);
-    swaps.set(to, from);
-  }
-  return {chunks, swaps};
-}
-
-const arrangement = arrangeChunks();
 
 export function HeroHeadline() {
   return (
@@ -84,8 +41,8 @@ export function HeroHeadline() {
 
 export function prepareHeroHeadline(heading: HTMLHeadingElement, stage: HTMLElement, tagline: HTMLElement, assembledAt: number) {
   // The title is whole by the time the last building panel lands.
-  const end = Math.min(PRESET.end, assembledAt);
-  const spread = (end - PRESET.start) * .7 * PRESET.stagger;
+  const end = assembledAt;
+  const spread = (end - START) * STAGGER;
   const words = Array.from(heading.querySelectorAll<HTMLElement>('.hs-headline-word'));
   const range = document.createRange();
 
@@ -94,7 +51,7 @@ export function prepareHeroHeadline(heading: HTMLHeadingElement, stage: HTMLElem
     const stageBox = stage.getBoundingClientRect();
     const bottom = (tagline.getBoundingClientRect().top - stageBox.top + 2) / fontSize;
     const header = document.querySelector<HTMLElement>('.header')?.offsetHeight ?? 0;
-    const top = PRESET.guard ? Math.min(header, stageBox.height * .2) / fontSize : 0;
+    const top = Math.min(header, stageBox.height * .2) / fontSize;
     const inset = 8 / fontSize;
     const measured = words.flatMap((word, wordIndex) => {
       const text = word.querySelector('.hs-headline-text')!.firstChild!;
@@ -121,30 +78,28 @@ export function prepareHeroHeadline(heading: HTMLHeadingElement, stage: HTMLElem
     });
 
     return measured.map((piece, i) => {
-      const motion = arrangement.chunks[i];
-      const target = measured[arrangement.swaps.get(i) ?? i];
-      const angle = motion.angle * PRESET.angle;
-      const scale = 1 + motion.scale * PRESET.size;
+      const {angle, ...rest} = RESTS[i];
+      const rank = i / (measured.length - 1);
       const radians = Math.abs(angle) * Math.PI / 180;
-      const halfWidth = (piece.width * Math.cos(radians) + CAP_BOX * Math.sin(radians)) * scale / 2;
-      const halfHeight = (piece.width * Math.sin(radians) + CAP_BOX * Math.cos(radians)) * scale / 2;
+      const halfWidth = (piece.width * Math.cos(radians) + CAP_BOX * Math.sin(radians)) / 2;
+      const halfHeight = (piece.width * Math.sin(radians) + CAP_BOX * Math.cos(radians)) / 2;
       const room = FLOAT.text.amount * FLOAT_TRAVEL;
       const x = withRoom(
-        motion.x * PRESET.x + target.cx - piece.cx,
+        rest.x,
         inset + halfWidth - piece.cx,
         stageBox.width / fontSize - inset - halfWidth - piece.cx,
         room,
       );
       const y = withRoom(
-        (motion.y - (piece.wordIndex ? .2 : .95)) * PRESET.y + target.cy - piece.cy,
+        rest.y,
         Math.min(0, top + halfHeight - piece.cy),
-        PRESET.guard ? Math.max(0, bottom - halfHeight - piece.cy) : Infinity,
+        Math.max(0, bottom - halfHeight - piece.cy),
         room,
       );
       return {
-        ...piece, x, y, angle, scale, bottom,
-        start: PRESET.start + motion.rank * spread,
-        end: end - (1 - motion.rank) * spread,
+        ...piece, x, y, angle, bottom,
+        start: START + rank * spread,
+        end: end - (1 - rank) * spread,
       };
     });
   }
@@ -170,8 +125,8 @@ export function prepareHeroHeadline(heading: HTMLHeadingElement, stage: HTMLElem
       // Floating pieces nudge each other aside instead of covering a neighbour's letters.
       placed.forEach((a, i) => placed.slice(i + 1).forEach(b => {
         const dx = b.piece.cx + b.x - a.piece.cx - a.x, dy = b.piece.cy + b.y - a.piece.cy - a.y;
-        const overX = (a.piece.width * a.piece.scale + b.piece.width * b.piece.scale) / 2 - Math.abs(dx);
-        const overY = CAP_BOX * (a.piece.scale + b.piece.scale) / 2 - Math.abs(dy);
+        const overX = (a.piece.width + b.piece.width) / 2 - Math.abs(dx);
+        const overY = CAP_BOX - Math.abs(dy);
         if (overX <= 0 || overY <= 0) return;
         // Mostly along the shorter way out, blended so that nothing jumps when that way changes.
         const push = Math.min(a.loose, b.loose) ** 4 / (overX ** 2 + overY ** 2) / 2;
@@ -181,13 +136,12 @@ export function prepareHeroHeadline(heading: HTMLHeadingElement, stage: HTMLElem
       }));
       for (const {piece, drift, loose, x, y: free} of placed) {
         const angle = (piece.angle + drift.angle) * loose;
-        const scale = 1 + (piece.scale - 1) * loose;
         const radians = Math.abs(angle) * Math.PI / 180;
         const bottomOffset = (
           piece.width * Math.sin(radians) + CAP_BOX * Math.cos(radians)
-        ) * scale / 2;
-        const y = PRESET.guard ? Math.min(free, piece.bottom - piece.cy - bottomOffset) : free;
-        piece.element.style.transform = loose ? `translate(${x}em, ${y}em) rotate(${angle}deg) scale(${scale})` : '';
+        ) / 2;
+        const y = Math.min(free, piece.bottom - piece.cy - bottomOffset);
+        piece.element.style.transform = loose ? `translate(${x}em, ${y}em) rotate(${angle}deg)` : '';
       }
     },
     clear() { heading.removeAttribute('data-scrambled'); },
