@@ -65,6 +65,7 @@ html:has(.std-menu[data-menu]){overflow:hidden}
 .site .header.std-hide[data-folds][data-fold-open] .fold-btn{scale:1.06;transition-delay:0s}
 /* the mark: the logo, whose puzzle pieces come in one after the other */
 .site .header.std-hide[data-folds] .fold-btn svg{display:block;width:66%;height:auto;overflow:visible}
+.site .header.std-hide[data-folds] .fold-btn svg.left{width:56%}
 .site .header.std-hide[data-folds] .fold-btn path{fill:var(--light);transform-box:fill-box;transform-origin:center}
 .site .header.std-hide[data-folds][data-folded] .fold-btn path{animation:fold-piece .7s var(--fold-out) calc(.25s + var(--p,0) * 70ms) both}
 .site .header.std-hide[data-folds][data-fold-open] .fold-btn path{animation:fold-piece-2 .7s var(--fold-out) calc(var(--p,0) * 60ms) both}

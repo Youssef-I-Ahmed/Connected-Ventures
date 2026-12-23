@@ -45,7 +45,8 @@ const framework=[
 ['Bring It to Life','Translate the plan into practical implementation and execution.'],
 ['Enable Sustainable Growth','Strengthen the business and create the foundations for its next stage.']];
 // the button's mark is the logo file itself; each piece gets its turn and the side it comes in from
-const drawMark=async(btn:HTMLElement)=>{const svg=await fetch('/assets/logo.svg').then(r=>r.ok?r.text():'').catch(()=>'');if(!svg.startsWith('<svg'))return;btn.innerHTML=svg;btn.querySelector('svg')!.setAttribute('aria-hidden','true');
+const drawMark=async(btn:HTMLElement)=>{const svg=await fetch('/assets/logo.svg').then(r=>r.ok?r.text():'').catch(()=>'');if(!svg.startsWith('<svg'))return;btn.innerHTML=svg;const art=btn.querySelector('svg')!;art.setAttribute('aria-hidden','true');
+if(STD.leftSide){/* the last path is the plain band of the ∞; the five before it are the ring */[...art.querySelectorAll('path')].at(-1)!.remove();art.setAttribute('class','left');art.setAttribute('viewBox','0 0 40.6 43.2');art.removeAttribute('width');art.removeAttribute('height');}
 btn.querySelectorAll('path').forEach((p,i)=>{const a=i*2.4;p.style.cssText=`--p:${i};--px:${Math.round(Math.cos(a)*26)}px;--py:${Math.round(Math.sin(a)*26)}px`;});};
 // The header leaves on scroll down (past 140px) and is back on any scroll up; the menu, keyboard focus and reduced motion keep it there.
 function Header({page}:{page:Page}){const [open,setOpen]=useState(false);const head=useRef<HTMLElement>(null);
