@@ -129,8 +129,8 @@ export function HeroScroll() {
         const panel = cutPanel(photo, isPortrait ? 4 : 8, piece);
         return {...panel, reveal: cutReveal(plate, scene.plateOrigin, panel, isPortrait ? 12 : 24, roofDetail)};
       });
-      const title = animateTitle ? prepareHeroHeadline(heading, sceneElement!, tagline) : undefined;
       const assembledAt = Math.max(...panels.map(panel => panel.pose[4]));
+      const title = animateTitle ? prepareHeroHeadline(heading, sceneElement!, tagline, assembledAt) : undefined;
       let frame = -1, raf = 0;
       let active = false;
       let scrollProgress = 0;

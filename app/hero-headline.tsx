@@ -2,9 +2,10 @@ import {Fragment} from 'react';
 
 const WORDS = [['CON', 'NEC', 'TIONS'], ['TH', 'AT'], ['EM', 'POW', 'ER.']];
 const PRESET = {
-  x: .48, y: .60, angle: 26, size: .56, swap: .40, seed: 7,
-  start: .06, end: .91, stagger: .85, guard: true,
+  x: .42, y: .85, angle: 0, size: .08, swap: .65, seed: 7,
+  start: .31, end: 1, stagger: .6, guard: true,
 };
+const CAP_BOX = .76; // height of the capitals with a little air, in em; the text has no descenders
 
 const clamp = (value: number, min = 0, max = 1) => Math.min(Math.max(value, min), max);
 
@@ -57,7 +58,6 @@ function arrangeChunks() {
 }
 
 const arrangement = arrangeChunks();
-const spread = (PRESET.end - PRESET.start) * .7 * PRESET.stagger;
 
 export function HeroHeadline() {
   return (
@@ -77,16 +77,19 @@ export function HeroHeadline() {
   );
 }
 
-export function prepareHeroHeadline(heading: HTMLHeadingElement, stage: HTMLElement, tagline: HTMLElement) {
+export function prepareHeroHeadline(heading: HTMLHeadingElement, stage: HTMLElement, tagline: HTMLElement, assembledAt: number) {
+  // The title is whole by the time the last building panel lands.
+  const end = Math.min(PRESET.end, assembledAt);
+  const spread = (end - PRESET.start) * .7 * PRESET.stagger;
   const words = Array.from(heading.querySelectorAll<HTMLElement>('.hs-headline-word'));
   const range = document.createRange();
 
   function measure() {
-    const style = getComputedStyle(heading);
-    const fontSize = parseFloat(style.fontSize);
-    const lineHeight = parseFloat(style.lineHeight) / fontSize;
+    const fontSize = parseFloat(getComputedStyle(heading).fontSize);
     const stageBox = stage.getBoundingClientRect();
-    const bottom = (tagline.getBoundingClientRect().top - stageBox.top - 3) / fontSize;
+    const bottom = (tagline.getBoundingClientRect().top - stageBox.top + 2) / fontSize;
+    const header = document.querySelector<HTMLElement>('.header')?.offsetHeight ?? 0;
+    const top = PRESET.guard ? Math.min(header, stageBox.height * .2) / fontSize : 0;
     const inset = 8 / fontSize;
     const measured = words.flatMap((word, wordIndex) => {
       const text = word.querySelector('.hs-headline-text')!.firstChild!;
@@ -118,8 +121,8 @@ export function prepareHeroHeadline(heading: HTMLHeadingElement, stage: HTMLElem
       const angle = motion.angle * PRESET.angle;
       const scale = 1 + motion.scale * PRESET.size;
       const radians = Math.abs(angle) * Math.PI / 180;
-      const halfWidth = (piece.width * Math.cos(radians) + lineHeight * Math.sin(radians)) * scale / 2;
-      const halfHeight = (piece.width * Math.sin(radians) + lineHeight * Math.cos(radians)) * scale / 2;
+      const halfWidth = (piece.width * Math.cos(radians) + CAP_BOX * Math.sin(radians)) * scale / 2;
+      const halfHeight = (piece.width * Math.sin(radians) + CAP_BOX * Math.cos(radians)) * scale / 2;
       const x = clamp(
         motion.x * PRESET.x + target.cx - piece.cx,
         inset + halfWidth - piece.cx,
@@ -127,13 +130,13 @@ export function prepareHeroHeadline(heading: HTMLHeadingElement, stage: HTMLElem
       );
       const y = clamp(
         (motion.y - (piece.wordIndex ? .2 : .95)) * PRESET.y + target.cy - piece.cy,
-        Math.min(0, inset + halfHeight - piece.cy),
+        Math.min(0, top + halfHeight - piece.cy),
         PRESET.guard ? Math.max(0, bottom - halfHeight - piece.cy) : Infinity,
       );
       return {
-        ...piece, x, y, angle, scale, bottom, lineHeight,
+        ...piece, x, y, angle, scale, bottom,
         start: PRESET.start + motion.rank * spread,
-        end: PRESET.end - (1 - motion.rank) * spread,
+        end: end - (1 - motion.rank) * spread,
       };
     });
   }
@@ -142,8 +145,8 @@ export function prepareHeroHeadline(heading: HTMLHeadingElement, stage: HTMLElem
   return {
     measure() { pieces = measure(); },
     draw(progress: number) {
-      heading.toggleAttribute('data-scrambled', progress < PRESET.end);
-      if (progress >= PRESET.end) return;
+      heading.toggleAttribute('data-scrambled', progress < end);
+      if (progress >= end) return;
       for (const piece of pieces) {
         const travel = clamp((progress - piece.start) / (piece.end - piece.start));
         const loose = 1 - travel * travel * (3 - 2 * travel);
@@ -151,8 +154,8 @@ export function prepareHeroHeadline(heading: HTMLHeadingElement, stage: HTMLElem
         const scale = 1 + (piece.scale - 1) * loose;
         const radians = Math.abs(angle) * Math.PI / 180;
         const bottomOffset = (
-          piece.width * Math.sin(radians) / 2 + (piece.lineHeight - .56) * Math.cos(radians)
-        ) * scale;
+          piece.width * Math.sin(radians) + CAP_BOX * Math.cos(radians)
+        ) * scale / 2;
         const y = PRESET.guard ? Math.min(piece.y * loose, piece.bottom - piece.cy - bottomOffset) : piece.y * loose;
         piece.element.style.transform = loose ? `translate(${piece.x * loose}em, ${y}em) rotate(${angle}deg) scale(${scale})` : '';
       }
