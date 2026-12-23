@@ -246,7 +246,7 @@ export function SiteFooter() {
             <ul><li><Link href="/contact">Connect</Link></li></ul>
           </div>
         </div>
-        <div className="ft-bar"><span>© 2026 Connected Ventures</span><button type="button" onClick={toTop}>Back to top ↑</button></div>
+        <div className="ft-bar"><span>© 2026 Connected Ventures. <span style={{display: 'inline-block'}}>All rights reserved.</span></span><button type="button" onClick={toTop}>Back to top ↑</button></div>
         <div className="ft-word" aria-hidden="true"><p>{WORD}</p><canvas /></div>
       </footer>
     </>

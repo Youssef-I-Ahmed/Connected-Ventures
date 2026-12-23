@@ -21,14 +21,15 @@
 .ft-social svg{display:block;width:100%;height:100%}
 .ft-col{padding-top:calc(7*var(--ft));font-size:calc(14.9*var(--ft));line-height:1.45;letter-spacing:-.005em;text-transform:uppercase}
 .ft-col h3{font-size:inherit;font-weight:600;margin-bottom:calc(19*var(--ft))}
+.ft-companies ul{text-transform:none}
 .ft-col li+li{margin-top:calc(7*var(--ft))}
 .ft-col a{display:inline-grid;font-weight:500;white-space:nowrap;color:rgba(0,0,0,.55)}
 /* the bold width is reserved, so nothing moves on hover */
 .ft-companies a>span,.ft-companies a::after{grid-area:1/1}
 .ft-companies a::after{content:attr(data-text);font-weight:800;visibility:hidden}
 .ft-companies a.is-lit{color:var(--c);font-weight:800}
-.ft-bar{width:calc(1177*var(--fu));margin:0 auto;padding:calc(18*var(--fu)) 0 calc(22*var(--fu));border-top:1px solid rgba(0,0,0,.1);display:flex;justify-content:space-between;align-items:center;font-size:max(12px,calc(13.5*var(--fu)))}
-.ft-bar button{padding:.5em .9em;border:1px solid currentColor;border-radius:999px;background:none;color:inherit;line-height:1.25;cursor:pointer;transition:background .25s,color .25s}
+.ft-bar{width:calc(1177*var(--fu));margin:0 auto;padding:calc(18*var(--fu)) 0 calc(22*var(--fu));border-top:1px solid rgba(0,0,0,.1);display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:max(12px,calc(13.5*var(--fu)))}
+.ft-bar button{flex:none;padding:.5em .9em;border:1px solid currentColor;border-radius:999px;background:none;color:inherit;line-height:1.25;cursor:pointer;transition:background .25s,color .25s}
 .ft-word{position:relative;width:calc(1177*var(--fu));margin:0 auto;padding:calc(10*var(--fu)) 0 calc(18*var(--fu))}
 /* 98 gives CONNECTED VENTURES the same width as CONNECTED GROUP at 117 */
 .ft-word p{width:max-content;margin:0 auto;font:800 calc(98*var(--fu))/.82 var(--font-display),sans-serif;letter-spacing:-.035em;white-space:nowrap;color:#8a7b74;user-select:none}
@@ -72,6 +73,7 @@
   .ft-social{gap:calc(8*var(--fm));margin-top:calc(14*var(--fm))}
   .ft-social>*{width:calc(26*var(--fm));height:calc(26*var(--fm));padding:calc(6*var(--fm))}
   .ft-col{padding-top:0;font-size:max(9px,calc(8.3*var(--fm)))}
+  .ft-companies ul{font-size:max(10px,calc(8.3*var(--fm)))}
   .ft-col h3{margin-bottom:calc(10*var(--fm))}
   .ft-col li+li{margin-top:calc(4*var(--fm))}
   .ft-bar{width:auto;margin:0 calc(19*var(--fm));padding:calc(18*var(--fm)) 0 calc(22*var(--fm));font-size:11px}
