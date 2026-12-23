@@ -15,7 +15,7 @@ type Service = [title: string, body: string];
 const TUNE = {
   ratio: 1.4,      // piece height / width
   tab: 0.21,       // tab size, share of the piece width
-  length: 190,     // extra scroll while pinned, in vh
+  perCard: 120,    // scroll from one piece locking to the next, in px: three presses of the down arrow (40px each)
   smooth: 0.33,    // 0 = follows the scroll exactly
   stagger: 0.9,    // how many pieces are moving at once
   hold: 0.16,      // share of the scroll spent fully locked at the end
@@ -27,8 +27,10 @@ const TUNE = {
 };
 // Phones run the same animation with bigger pieces (64vw, in the css; number and text scale with them): the row slides so the piece
 // that is landing is always the one in view, and each one rests a moment so it can be read.
-const PHONE = {...TUNE, length: 300, stagger: 0.6, hold: 0.1, dx: 48, dy: 120, lock: 0.8};
+const PHONE = {...TUNE, length: 300 /* extra scroll while pinned, in vh */, stagger: 0.6, hold: 0.1, dx: 48, dy: 120, lock: 0.8};
 const W = 200;
+// Extra scroll while pinned: every piece's share, then the hold at the end.
+const pinned = (n: number) => Math.round(TUNE.perCard * (n - 1 + TUNE.stagger) / (1 - TUNE.hold));
 const edges = (i: number, n: number) => ({l: i ? (i % 2 ? 1 : -1) : 0, r: i < n - 1 ? (i % 2 ? 1 : -1) : 0});
 
 // `as`: h2 on Home, h1 on the Services page where it is the page title.
@@ -101,7 +103,7 @@ export function ServicesStrip({items, as: Title = 'h2'}: {items: Service[]; as?:
   }, []);
 
   return (
-    <section ref={root} className="sv" aria-labelledby="sv-title" style={{'--sv-length': `${TUNE.length}vh`, '--sv-length-phone': `${PHONE.length}vh`} as CSSProperties}>
+    <section ref={root} className="sv" aria-labelledby="sv-title" style={{'--sv-length': `${pinned(items.length)}px`, '--sv-length-phone': `${PHONE.length}vh`} as CSSProperties}>
       <div className="sv-stick">
         <Title id="sv-title" className="sv-title">Services</Title>
         <ol className="sv-row">
