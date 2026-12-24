@@ -6,7 +6,7 @@ import {useLandscape} from './landscape';
 import {piecePath, gridEdges} from './puzzle';
 import {createStage, turning} from './stage3d';
 import './about-story.css';
-import data from './design-data.json';
+import {canvasFont, loadFont, useLang} from './lang';
 
 /*
   About page story: a 4x3 board of real 3D puzzle pieces with the Connected
@@ -15,10 +15,9 @@ import data from './design-data.json';
   back, Vision on the other), then the halves lock into one board.
   Locked, the half under the mouse lifts out, and every EVERY seconds one does it by itself.
   On a phone held sideways the board is 6x2, so each half is wide enough for its text.
-  All copy is the Figma text (design-data.json), word for word.
+  In Arabic the stage is mirrored (dir), so Mission is the right half; the picture on the board is not.
+  All copy is in copy.ts.
 */
-const T = (s: string) => data.about.find(t => t.text.startsWith(s))!.text;
-const ABOUT = T('As the business'), MISSION = T('To bring together'), VISION = T('To make successful');
 const KEY = 2.9, SKY = 1.6, DARK = '#4b403c'; // light, and the brown of the pieces
 const LIFT = {near: .5, aside: .05, turn: .022}; // a lifted half: scene units, scene units, radians
 const SCREENS = 4; // extra scroll, in screens
@@ -57,6 +56,7 @@ type Piece = {
 };
 
 export function AboutStory() {
+  const {t: {about: copy}, ar, dir: way} = useLang();
   const low = useLandscape(); // rebuilds the board when the phone turns
   const root = useRef<HTMLElement>(null), stage = useRef<HTMLDivElement>(null), canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -87,6 +87,7 @@ export function AboutStory() {
     const pic = document.createElement('canvas'); pic.width = 2048; pic.height = Math.round(2048 * ROWS / COLS);
     const g = pic.getContext('2d')!, tex = new THREE.CanvasTexture(pic);
     tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; tex.repeat.set(1 / COLS, 1 / ROWS);
+    const font = canvasFont(ar);
     const paint = (img?: HTMLImageElement) => {
       const W = pic.width, H = pic.height, grd = g.createRadialGradient(W * .5, H * .45, 50, W * .5, H * .5, W * .7);
       grd.addColorStop(0, '#f4efe9'); grd.addColorStop(1, '#d6cabe'); g.fillStyle = grd; g.fillRect(0, 0, W, H);
@@ -94,12 +95,12 @@ export function AboutStory() {
       if (img) { const w = low ? H * 1.36 : W * .78, h = w * (43.15 / 88.88); g.drawImage(img, (W - w) / 2, (H - h) / 2 - H * (low ? .06 : .03), w, h); }
       // matt paint shows no reflections, so the darkest brown is lifted instead
       g.globalCompositeOperation = 'lighten'; g.fillStyle = DARK; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over';
-      g.fillStyle = '#7a5340'; g.font = '700 46px Inter, Arial, sans-serif'; g.textAlign = 'center';
-      (g as CanvasRenderingContext2D & {letterSpacing: string}).letterSpacing = '14px'; g.fillText('CONNECTIONS THAT EMPOWER', W / 2, H * (low ? .92 : .86)); tex.needsUpdate = true;
+      g.fillStyle = '#7a5340'; g.font = `700 46px ${font}`; g.textAlign = 'center';
+      (g as CanvasRenderingContext2D & {letterSpacing: string}).letterSpacing = ar ? '0px' : '14px'; g.fillText(copy.print, W / 2, H * (low ? .92 : .86)); tex.needsUpdate = true;
     };
     paint();
     const logo = new Image(); logo.onload = () => !dead && paint(logo); logo.src = '/assets/logo.svg';
-    document.fonts.load('700 46px Inter').then(() => !dead && logo.complete && paint(logo));
+    loadFont(700, font, copy.print).then(() => !dead && logo.complete && paint(logo));
 
     /* pieces */
     let seed = 11; const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280), R = (a: number, b: number) => a + rnd() * (b - a);
@@ -108,7 +109,7 @@ export function AboutStory() {
     const sideOf = [side, side.clone()], bronze = side.color.clone(), tone = [new THREE.Color(0x463a35), new THREE.Color(0xa99482)];
     const board = new THREE.Group(), tilt = new THREE.Group(); tilt.add(board); scene.add(tilt);
     const pieces: Piece[] = gridEdges(COLS, ROWS, 4).map((e, i) => {
-      const c = i % COLS, r = (i / COLS) | 0, cx = c + .5, cy = ROWS - r - .5;
+      const c = i % COLS, r = (i / COLS) | 0, cx = c + .5, cy = ROWS - r - .5, half = (c < HALF) === (way > 0) ? 0 : 1; // 0: Mission
       const geo = new THREE.ExtrudeGeometry(shapeFrom(piecePath(100, 100, e, 17), c, ROWS - r, .01),
         {depth: .14, bevelEnabled: true, bevelThickness: .03, bevelSize: .022, bevelSegments: 3, curveSegments: 14});
       geo.translate(-cx, -cy, -.07);
@@ -118,11 +119,11 @@ export function AboutStory() {
       geo.clearGroups();
       geo.addGroup(cap.start, split - cap.start, 2); geo.addGroup(split, cap.start + cap.count - split, 0); geo.addGroup(sides.start, sides.count, 1);
       const top = new THREE.MeshLambertMaterial({map: tex, emissive: 0xb07a55, emissiveIntensity: 0});
-      const back = new THREE.MeshLambertMaterial({color: c < HALF ? DARK : 0xcfc0b1, emissive: 0xb07a55, emissiveIntensity: 0});
-      const m = new THREE.Mesh(geo, [top, sideOf[c < HALF ? 0 : 1], back]); m.castShadow = m.receiveShadow = true; m.userData.i = i; board.add(m);
+      const back = new THREE.MeshLambertMaterial({color: half ? 0xcfc0b1 : DARK, emissive: 0xb07a55, emissiveIntensity: 0});
+      const m = new THREE.Mesh(geo, [top, sideOf[half], back]); m.castShadow = m.receiveShadow = true; m.userData.i = i; board.add(m);
       const home = new THREE.Vector3(cx - COLS / 2, cy - ROWS / 2, 0);
       return {
-        m, top, back, home, d: rnd(), half: c < HALF ? 0 : 1, hover: 0, k: home.length(),
+        m, top, back, home, d: rnd(), half, hover: 0, k: home.length(),
         fly: new THREE.Vector3(R(-7, 7), R(-5, 5), R(-4, 6)),
         rot: new THREE.Euler(R(-.9, .9), R(-.9, .9), R(-1.4, 1.4)),
       };
@@ -157,7 +158,7 @@ export function AboutStory() {
       const free = [S.flip0 === 1 && (p < .5 || (p > .83 && !mob)), p > (mob ? .72 : .83)], on = hero.getBoundingClientRect().bottom > H * .6;
       const px = (ndc.x + 1) / 2 * innerWidth - W / 2, py = (1 - ndc.y) / 2 * innerHeight - box.getBoundingClientRect().top - H / 2;
       const under = !fine || !on ? -1 : [0, 1].findIndex(h => free[h]
-        && Math.abs(px - (S.x + (h ? 1 : -1) * (HALF / 2 + S.gap) * S.s) * unit) < HALF * S.s * unit / 2 && Math.abs(py + S.y * unit) < ROWS * S.s * unit / 2);
+        && Math.abs(px - (S.x + (h ? way : -way) * (HALF / 2 + S.gap) * S.s) * unit) < HALF * S.s * unit / 2 && Math.abs(py + S.y * unit) < ROWS * S.s * unit / 2);
       if (!M || !on || under >= 0 || !(free[0] || free[1])) { clock = 0; auto = -1; }
       else {
         clock += past;
@@ -173,15 +174,15 @@ export function AboutStory() {
     };
 
     const S = {x: 0, y: 0, s: 1, fx: 0, fy: 0, glow: 0, calm: 0, gap: 0, flip0: 0, flip1: 0, tight: 0};
-    const REST = {fx: -.42, fy: -.32};
+    const REST = {fx: -.42, fy: -.32 * way};
     /** scroll position (0..1) -> scene + copy */
     const drive = (p: number) => {
-      const home = low ? {x: view.w * .315, y: -view.h * .06, s: Math.min(view.w * .28 / COLS, view.h * .3)} : {x: mob ? 0 : 2.5, y: mob ? fit.y : 0, s: mob ? fit.s : 1.25};
+      const home = low ? {x: view.w * .315 * way, y: -view.h * .06, s: Math.min(view.w * .28 / COLS, view.h * .3)} : {x: mob ? 0 : 2.5 * way, y: mob ? fit.y : 0, s: mob ? fit.s : 1.25};
       Object.assign(S, home, REST, {glow: 0, calm: 0, gap: 0, flip0: 0, flip1: 0, tight: 0});
       const mid = ss(seg(p, .06, .28)), f0 = ss(seg(p, .26, .46)), f1 = ss(seg(p, .5, .7)), lock = Math.pow(seg(p, .72, .82), 2.5);
       const big = low ? Math.min(view.w * .92 / COLS, view.h * .84 / ROWS) : mob ? 2.45 : 2;
       S.s = mix(home.s, big, mid); S.x = mix(home.x, 0, mid); S.y = mix(home.y, 0, mid);
-      if (mob) S.x = mix(mix(0, big * 1.02, mid), -big * 1.02, ss(seg(p, .5, .66)));
+      if (mob) S.x = way * mix(mix(0, big * 1.02, mid), -big * 1.02, ss(seg(p, .5, .66)));
       S.fx = mix(REST.fx, 0, mid); S.fy = mix(REST.fy, 0, mid); S.calm = mid;
       S.gap = mid * (1 - lock) * (low || mob ? .12 : .2); S.flip0 = f0; S.flip1 = f1; S.tight = mid;
       S.glow = seg(p, .81, .83) * (1 - seg(p, .84, .92)) * .6;
@@ -212,7 +213,7 @@ export function AboutStory() {
       if (!same) view3d.pace(now);
       const free = (1 - S.calm) * M, entry = M * Math.pow(1 - c01(t / 2.6), 3);
       tilt.position.set(S.x, S.y + Math.sin(t * .7) * .05 * free, 0); tilt.scale.setScalar(S.s);
-      tilt.rotation.set(S.fx - sm.y * .12 * free, S.fy - .6 * entry + sm.x * .2 * free, 0); tilt.updateMatrixWorld(true);
+      tilt.rotation.set(S.fx - sm.y * .12 * free, S.fy - .6 * entry * way + sm.x * .2 * free, 0); tilt.updateMatrixWorld(true);
       let hot = -1;
       if (fine && S.calm < .2) { ray.setFromCamera(ndc, camera); hot = (ray.intersectObjects(board.children, false)[0]?.object.userData.i as number) ?? -1; }
       pieces.forEach((q, i) => {
@@ -220,7 +221,7 @@ export function AboutStory() {
         const intro = M * Math.pow(1 - c01((t - .1 - Math.pow(q.k, 1.4) * .32) / 1.5), 3);
         const m = q.m, f = q.half ? S.flip1 : S.flip0, th = f * Math.PI;
         m.position.copy(q.home);
-        m.position.x += (q.half ? 1 : -1) * S.gap;
+        m.position.x += (q.half ? way : -way) * S.gap;
         m.position.z += q.hover * .32;
         m.position.addScaledVector(q.fly, intro);
         m.rotation.set(q.rot.x * intro * 2 - q.hover * .12, q.rot.y * intro * 2, q.rot.z * intro);
@@ -228,7 +229,7 @@ export function AboutStory() {
           const y = m.position.y;
           m.position.y = y * Math.cos(th); m.position.z += y * Math.sin(th) + Math.sin(th) * .9; m.rotation.x += th;
         }
-        const up = halves[q.half].at, dir = q.half ? 1 : -1;
+        const up = halves[q.half].at, dir = q.half ? way : -way;
         if (up) { // out of the board as one: towards the viewer, a little aside and tilted
           const cx = dir * (HALF / 2 + S.gap), a = -dir * LIFT.turn * up;
           m.position.sub(spot.set(cx, 0, 0)).applyAxisAngle(Z, a).add(spot);
@@ -241,7 +242,7 @@ export function AboutStory() {
       sideOf.forEach((x, h) => { const k = ss(seg(h ? S.flip1 : S.flip0, .5, 1)); x.color.lerpColors(bronze, tone[h], k); });
       // copy sits on the turned halves, so it stays sharp, selectable text
       [Mi!, V!].forEach((el, h) => {
-        const up = halves[h].at, dir = h ? 1 : -1, near = camera.position.z / (camera.position.z - LIFT.near * up * S.s);
+        const up = halves[h].at, dir = h ? way : -way, near = camera.position.z / (camera.position.z - LIFT.near * up * S.s);
         const cx = (S.x + dir * (HALF / 2 + S.gap + LIFT.aside * up) * S.s) * near, cy = S.y * near, wide = HALF * S.s * unit, high = ROWS * S.s * unit;
         el.style.setProperty('--u', S.s * unit + 'px'); el.style.width = wide + 'px'; el.style.height = high + 'px';
         el.style.transform = `translate(${W / 2 + cx * unit - wide / 2}px,${H / 2 - cy * unit - high / 2}px) rotate(${dir * LIFT.turn * up}rad) scale(${near})`;
@@ -255,21 +256,21 @@ export function AboutStory() {
       pieces.forEach(q => { q.m.geometry.dispose(); q.top.dispose(); q.back.dispose(); }); sideOf.forEach(x => x.dispose());
       tex.dispose(); view3d.dispose();
     };
-  }, [low]);
+  }, [low, copy, ar, way]);
 
-  const step = (k: string, H: 'h1' | 'h2', title: string, body: string) => (
+  const step = (k: string, H: 'h1' | 'h2', [title, body]: [string, string]) => (
     <div className={`hz-step s-${k}`}>
       <H className="hz-h"><span className="hz-line"><span>{H === 'h1' ? title : <span className="hz-serif">{title}</span>}</span></span></H>
       <p className="hz-sub">{body}</p>
     </div>
   );
   return (
-    <section ref={root} id="about" className="hz" style={{height: `${(SCREENS + 1) * 100}svh`}} aria-label="About, mission and vision">
+    <section ref={root} id="about" className="hz" style={{height: `${(SCREENS + 1) * 100}svh`}} aria-label={copy.section}>
       <div className="hz-stage" ref={stage}>
         <canvas key={low ? 'low' : 'full'} className="hz-gl" ref={canvasRef} aria-hidden="true" />
-        {step('about', 'h1', 'About', ABOUT)}
-        {step('mission', 'h2', 'Mission', MISSION)}
-        {step('vision', 'h2', 'Vision', VISION)}
+        {step('about', 'h1', copy.about)}
+        {step('mission', 'h2', copy.mission)}
+        {step('vision', 'h2', copy.vision)}
       </div>
     </section>
   );

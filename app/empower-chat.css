@@ -12,8 +12,8 @@
 .ec-ans{align-self:flex-start}
 .ec-ans .ec-lift{padding:clamp(48px,4.4vw,60px) clamp(28px,3.4vw,46px) clamp(30px,3vw,42px)}
 .ec-ans path{fill:#d8cec4}
-.ec-ans:nth-child(3){margin-left:9%}.ec-ans:nth-child(3) path{fill:#cbbcae}
-.ec-ans:nth-child(4){margin-left:18%;color:#fff}.ec-ans:nth-child(4) path{fill:#a06a47}
+.ec-ans:nth-child(3){margin-inline-start:9%}.ec-ans:nth-child(3) path{fill:#cbbcae}
+.ec-ans:nth-child(4){margin-inline-start:18%;color:#fff}.ec-ans:nth-child(4) path{fill:#a06a47}
 .ec-ans h3{font-size:clamp(20px,2vw,28px);font-weight:700;letter-spacing:-.02em;line-height:1.25;margin:0}
 .ec-ans p{font-size:clamp(15px,1.15vw,17px);line-height:1.5;color:#5b4a43;margin:.45em 0 0;max-width:34em}
 .ec-ans:nth-child(4) p{color:#fff}
@@ -37,5 +37,5 @@
   .ec{padding-top:56px}
   .ec-b{width:88%}.ec-ask{width:94%}
   .ec-ask h2{font-size:clamp(28px,8.4vw,38px)}
-  .ec-ans:nth-child(3){margin-left:6%}.ec-ans:nth-child(4){margin-left:12%}
+  .ec-ans:nth-child(3){margin-inline-start:6%}.ec-ans:nth-child(4){margin-inline-start:12%}
 }

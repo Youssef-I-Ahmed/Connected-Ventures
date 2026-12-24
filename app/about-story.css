@@ -8,7 +8,7 @@
 .hz-line{display:block;overflow:hidden;padding-bottom:.1em;margin-bottom:-.1em}
 .hz-line>span{display:inline-block}
 .hz-sub{margin:26px 0 0;line-height:1.6;color:#ebe6e1a6;text-wrap:pretty}
-.s-about{left:clamp(22px,5.5vw,96px);top:50%;translate:0 -50%;width:min(540px,40vw)}
+.s-about{inset-inline-start:clamp(22px,5.5vw,96px);top:50%;translate:0 -50%;width:min(540px,40vw)}
 .s-about .hz-sub{font-size:clamp(14px,1.05vw,16.5px)}
 
 /* the backs of the two halves; about-story.tsx sizes them and sets --u, one piece in px */
@@ -37,7 +37,7 @@
 .page-about .header nav a:hover,.page-about .header nav a[aria-current=page]{color:#ebe6e1}
 
 @media (max-width:860px){
-  .s-about{top:auto;bottom:48px;translate:none;left:22px;width:calc(100% - 44px)}
+  .s-about{top:auto;bottom:48px;translate:none;inset-inline-start:22px;width:calc(100% - 44px)}
   .s-about .hz-h{font-size:clamp(46px,14vw,84px)}
   .s-about .hz-sub{font-size:clamp(13.5px,min(3.9vw,1.98svh),19px);line-height:1.5;margin-top:18px}
   :is(.s-mission,.s-vision) .hz-h{font-size:clamp(46px,min(11.5vw,8svh),68px)}

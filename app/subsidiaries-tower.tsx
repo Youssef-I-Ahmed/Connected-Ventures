@@ -3,29 +3,31 @@ import {useEffect, useRef} from 'react';
 import type {CSSProperties} from 'react';
 import * as THREE from 'three';
 import {Alexandria} from 'next/font/google';
+import type {Copy} from './copy';
 import {LANDSCAPE} from './landscape';
+import {useLang} from './lang';
 import {createStage, turning} from './stage3d';
 import './subsidiaries-tower.css';
 
 /*
   Subsidiaries page: the eight companies are thick 3D puzzle pieces in a stack.
   Scroll lifts them off one at a time, then they all come back and lock into one wall.
-  Names and lines are the Figma text; logos are public/assets/companies; colours are the
+  Names and lines are the Figma text (lines: copy.ts); logos are public/assets/companies; colours are the
   ones the footer uses. Without WebGL or with reduced motion it is a plain list.
 */
 const display = Alexandria({subsets: ['latin'], weight: '800', variable: '--font-tower', display: 'swap'});
 
-type Company = {name: string; line: string; color: string; ink: string};
+type Company = {name: keyof Copy['subsidiaries']['lines']; color: string; ink: string};
 const WHITE = '#ffffff';
 const COMPANIES: Company[] = [
-  {name: 'Capital', line: 'Funding Access & Financial Solutions', color: '#173f35', ink: WHITE},
-  {name: 'Conversions', line: 'Customer Acquisition & Conversion', color: '#491017', ink: WHITE},
-  {name: 'Identity', line: 'Brand Strategy & Communication', color: '#c08f22', ink: '#2a1a08'}, // white is unreadable on the gold
-  {name: 'Flow', line: 'Business Automation & Integration', color: '#505a60', ink: WHITE},
-  {name: 'Potential', line: 'Organisational Learning & Capability Advancement', color: '#4c3c70', ink: WHITE},
-  {name: 'Systems', line: 'Technology & Digital Innovation', color: '#151e89', ink: WHITE},
-  {name: 'Knowledge', line: 'Personal Learning & Professional Growth', color: '#034545', ink: WHITE},
-  {name: 'Ventures', line: 'Business Building & Development', color: '#33201a', ink: WHITE},
+  {name: 'Capital', color: '#173f35', ink: WHITE},
+  {name: 'Conversions', color: '#491017', ink: WHITE},
+  {name: 'Identity', color: '#c08f22', ink: '#2a1a08'}, // white is unreadable on the gold
+  {name: 'Flow', color: '#505a60', ink: WHITE},
+  {name: 'Potential', color: '#4c3c70', ink: WHITE},
+  {name: 'Systems', color: '#151e89', ink: WHITE},
+  {name: 'Knowledge', color: '#034545', ink: WHITE},
+  {name: 'Ventures', color: '#33201a', ink: WHITE},
 ];
 const N = COMPANIES.length;
 const logoOf = (c: Company) => `/assets/companies/${c.name.toLowerCase()}.svg`;
@@ -43,13 +45,14 @@ const soft = (x: number) => { const t = clamp(x); return t * t * (3 - 2 * t); };
 const rest = (k: number, move = .75) => { const i = Math.floor(k); return i + soft((k - i - (1 - move) / 2) / move); };
 
 type Cell = {i: number; j: number; l: number; r: number; t: number; b: number}; // 1 knob, -1 socket, 0 flat
-function grid(cols: number, rows: number) {
+/** mirrored: the first company is in the right column, for Arabic */
+function grid(cols: number, rows: number, mirrored: boolean) {
   const out: Cell[] = [];
   for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
     const h = j % 2 ? -1 : 1, v = i % 2 ? -1 : 1;
     out.push({i, j, l: i ? -h : 0, r: i < cols - 1 ? h : 0, t: j ? -v : 0, b: j < rows - 1 ? v : 0});
   }
-  return out;
+  return mirrored ? out.map(c => ({...c, i: cols - 1 - c.i, l: c.r, r: c.l})) : out;
 }
 
 /** One side of a unit piece, with the round knob of the logo. */
@@ -73,7 +76,7 @@ function pieceShape(e: Cell) {
 }
 
 /** The print on a piece: logo, name on one line, and what the company does. */
-async function printFace(co: Company, e: Cell, nameFont: string, textFont: string) {
+async function printFace(co: Company, line: string, e: Cell, nameFont: string, textFont: string) {
   const S = 1024, u = S / FACE, canvas = document.createElement('canvas');
   canvas.width = canvas.height = S;
   const x = canvas.getContext('2d') as CanvasRenderingContext2D & {letterSpacing: string};
@@ -90,8 +93,9 @@ async function printFace(co: Company, e: Cell, nameFont: string, textFont: strin
   setName(); fs *= Math.min(1, room / x.measureText(name).width); setName();
   x.fillText(name, mx, my + u * .055);
   x.font = `700 ${u * .034}px ${textFont}`; x.letterSpacing = '1px';
+  if (x.direction === 'rtl') x.letterSpacing = '0px';
   const lines = [''];
-  for (const word of co.line.toUpperCase().split(' ')) {
+  for (const word of line.toUpperCase().split(' ')) {
     const next = `${lines[lines.length - 1]} ${word}`.trim();
     if (x.measureText(next).width > room) lines.push(word); else lines[lines.length - 1] = next;
   }
@@ -103,7 +107,7 @@ async function printFace(co: Company, e: Cell, nameFont: string, textFont: strin
 }
 
 export function SubsidiariesTower() {
-  const root = useRef<HTMLElement>(null);
+  const root = useRef<HTMLElement>(null), {t: {subsidiaries: {title, lines}}, ar, dir} = useLang();
 
   useEffect(() => {
     const sec = root.current!, canvas = sec.querySelector('canvas')!;
@@ -127,7 +131,7 @@ export function SubsidiariesTower() {
     let dead = false, raf = 0, cur = -1;
     const mouse = {x: 0, y: 0}, tilt = {x: 0, y: 0};
     const E = new THREE.Euler(), focus = new THREE.Quaternion(), wall = new THREE.Quaternion(), q = new THREE.Quaternion();
-    const lying = new THREE.Quaternion().setFromEuler(new THREE.Euler(-1.06, 0, .62));
+    const lying = new THREE.Quaternion().setFromEuler(new THREE.Euler(-1.06, 0, .62 * dir));
 
     const clear = () => {
       for (const m of meshes) {
@@ -138,12 +142,12 @@ export function SubsidiariesTower() {
     };
     const make = async () => { // the wall is 4x2 on wide screens and 2x4 on phones, so the knobs differ
       const id = ++build; phone = isPhone();
-      const next = grid(phone ? 2 : 4, phone ? 4 : 2);
+      const next = grid(phone ? 2 : 4, phone ? 4 : 2, ar);
       const nameFont = getComputedStyle(sec.querySelector('.tw-name')!).fontFamily, textFont = getComputedStyle(document.body).fontFamily;
       // only the first family: next/font's fallback is a local Arial, and phones without it would reject the load
-      const load = (weight: number, list: string) => document.fonts.load(`${weight} 40px ${list.split(',')[0]}`).catch(() => []);
-      await Promise.all([load(800, nameFont), load(700, textFont)]);
-      const faces = await Promise.all(COMPANIES.map((c, i) => printFace(c, next[i], nameFont, textFont)));
+      const load = (weight: number, list: string, text?: string) => document.fonts.load(`${weight} 40px ${list.split(',')[0]}`, text).catch(() => []);
+      await Promise.all([load(800, nameFont), load(700, textFont, ar ? Object.values(lines).join() : undefined)]);
+      const faces = await Promise.all(COMPANIES.map((c, i) => printFace(c, lines[c.name], next[i], nameFont, textFont)));
       if (dead || id !== build) { faces.forEach(f => f.dispose()); return; }
       clear(); cells = next;
       meshes = COMPANIES.map((c, i) => {
@@ -167,19 +171,19 @@ export function SubsidiariesTower() {
       items.forEach((el, i) => el.classList.toggle('is-on', i === active && join < .12));
       if (!meshes.length || !sec.classList.contains('is-ready')) return;
       const vh = 20 * Math.tan(camera.fov * Math.PI / 360), vw = vh * camera.aspect;
-      const fx = phone ? 0 : vw * .21, fy = phone ? -vh * .06 : vh * .05;           // where the lifted piece floats
+      const fx = phone ? 0 : vw * .21 * dir, fy = phone ? -vh * .06 : vh * .05;           // where the lifted piece floats
       const big = phone ? vw * .62 : Math.min(vh * .44, vw * .27), low = big * .8;   // piece size: lifted, in the stack
       const side = landscape.matches; // a phone held sideways: the wall locks beside the title, not under it
       const cell = phone ? Math.min(vw * .46, vh * .175) : side ? Math.min(vw * .145, vh * .4) : Math.min(vw * .215, vh * .3); // piece size in the wall
       const cols = phone ? 2 : 4, rows = phone ? 4 : 2;
-      E.set(-.1 + tilt.y * .12, -.3 + tilt.x * .18, .04); focus.setFromEuler(E);
+      E.set(-.1 + tilt.y * .12, -.3 * dir + tilt.x * .18, .04 * dir); focus.setFromEuler(E);
       E.set(tilt.y * .05, tilt.x * .07, 0); wall.setFromEuler(E);
       meshes.forEach((m, i) => {
         const d = i - k, u = soft(join * 1.7 - (last - i) * .1), t = soft(Math.abs(d));
         let y: number, z: number, s: number;
         if (d >= 0) { y = mix(fy, fy - big * .74, t) - Math.max(0, d - 1) * big * .17; z = mix(.9, 0, t); s = mix(big, low, t); q.slerpQuaternions(focus, lying, t); }
         else { y = mix(fy, vh * .5 + big * 1.1, t); z = mix(.9, 1.6, t); s = big; q.slerpQuaternions(focus, lying, t * .8); }
-        const c = cells[i], wx = (c.i - (cols - 1) / 2) * cell + (side ? vw * .185 : 0), wy = ((rows - 1) / 2 - c.j) * cell - (side ? 0 : vh * .055);
+        const c = cells[i], wx = (c.i - (cols - 1) / 2) * cell + (side ? vw * .185 * dir : 0), wy = ((rows - 1) / 2 - c.j) * cell - (side ? 0 : vh * .055);
         m.position.set(mix(fx, wx, u), mix(y, wy, u), mix(z, 0, u) + Math.sin(u * Math.PI) * .9);
         m.quaternion.copy(q).slerp(wall, u); m.scale.setScalar(mix(s, cell, u));
       });
@@ -217,19 +221,19 @@ export function SubsidiariesTower() {
       dead = true; cancelAnimationFrame(raf); ro.disconnect(); clear();
       removeEventListener('scroll', kick); removeEventListener('pointermove', move); view3d.dispose();
     };
-  }, []);
+  }, [lines, ar, dir]);
 
   return (
     <section ref={root} className={`tw ${display.variable}`} style={{'--tw-length': `${N * STEP + WALL}vh`} as CSSProperties}>
       <div className="tw-stick">
-        <h1>Subsidiaries</h1>
+        <h1>{title}</h1>
         <canvas aria-hidden="true" />
         <ul className="tw-list">
           {COMPANIES.map((c, i) => (
             <li key={c.name} className={`tw-co${i ? '' : ' is-on'}`} style={{'--c': c.color, '--ink': c.ink} as CSSProperties}>
               <span className="tw-chip"><img src={logoOf(c)} alt="" loading="lazy" /></span>
-              <h2 className="tw-name">Connected {c.name}</h2>
-              <p className="tw-line">{c.line}</p>
+              <h2 className="tw-name" lang="en" dir="ltr">Connected {c.name}</h2>
+              <p className="tw-line">{lines[c.name]}</p>
             </li>
           ))}
         </ul>

@@ -5,6 +5,7 @@ import {useEffect, useRef} from 'react';
 import {landscapeScene, portraitScene, PORTRAIT} from './hero-assembly-art';
 import {HeroHeadline, prepareHeroHeadline} from './hero-headline';
 import {createFloat, FLOAT} from './hero-float';
+import {useLang} from './lang';
 import './hero-scroll.css';
 
 const FRAME_COUNT = 144;
@@ -117,6 +118,7 @@ export function HeroScroll() {
   const stage = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const cue = useRef<HTMLDivElement>(null);
+  const {t: {hero}, to} = useLang();
 
   useEffect(() => {
     const section = root.current, sceneElement = stage.current, surface = canvas.current;
@@ -332,11 +334,11 @@ export function HeroScroll() {
         <canvas ref={canvas} className="hs-canvas" aria-hidden="true" />
         <div className="hero-copy hs-copy">
           <HeroHeadline />
-          <p>CONNECTING THE PIECES OF SUCCESS!</p>
-          <Link className="pill" href="/contact">Get Started</Link>
+          <p>{hero.line}</p>
+          <Link className="pill" href={to('/contact')}>{hero.start}</Link>
         </div>
         <div ref={cue} className="hs-cue">
-          <span>Scroll to assemble</span>
+          <span>{hero.cue}</span>
           <span className="hs-progress" aria-hidden="true" />
         </div>
       </div>

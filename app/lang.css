@@ -1,0 +1,27 @@
+/* The language button (docs/SITE-STANDARDS.md in connectedgroup-web, section 3), on both languages */
+.lang a{display:inline-flex;align-items:center;justify-content:center;font-family:var(--font-lang),sans-serif;font-weight:500;letter-spacing:0;white-space:nowrap;border-radius:999px;transition:scale .3s cubic-bezier(.34,1.56,.64,1),background-color .3s,color .3s}
+@media(min-width:768px){
+.lang-phone{display:none}
+.site .header .lang{--hu:min(100vw / 1280,max(.9px,min(1.2px,100vh / 812)));position:absolute;z-index:2;inset-inline-end:calc(40 * var(--hu));top:calc(43.5 * var(--hu))}
+.lang a{padding:calc(10 * var(--hu)) calc(16 * var(--hu));font-size:calc(12 * var(--hu));line-height:1;background:rgb(255 255 255/.35);-webkit-backdrop-filter:blur(35px);backdrop-filter:blur(35px);color:#15100e}
+.lang a:hover{scale:1.1}
+.site.page-about .header:not([data-folded]) .lang a{background:#ffffff14;color:var(--paper)}
+/* folded: it waits under the round button (app/nav-fold.ts) */
+.site .header.std-hide[data-folds] .lang{transition:translate .5s var(--fold-out),scale .5s var(--fold-out),opacity .3s,visibility 0s}
+.site .header.std-hide[data-folds][data-folded] .lang{translate:var(--lang-x) var(--lang-y)}
+.site .header.std-hide[data-folds][data-folded] .lang a{background:var(--ground);color:var(--light);box-shadow:0 0 0 1px var(--ring);-webkit-backdrop-filter:none;backdrop-filter:none}
+.site .header.std-hide[data-folds][data-folded] .lang::before{content:"";position:absolute;inset:-14px -10px -8px} /* no gap to fall through on the way down */
+.site .header.std-hide[data-folds][data-folded]:not([data-fold-open]) .lang{translate:var(--lang-x) calc(var(--lang-y) - 40px);scale:.4;opacity:0;visibility:hidden;transition:translate .35s var(--fold-out),scale .35s var(--fold-out),opacity .2s,visibility 0s .35s}
+}
+@media(min-width:768px) and (any-pointer:coarse){.site .header .lang{--hu:min(100vw / 1280,max(.9px,min(1.2px,100lvh / 812)))}.lang a{position:relative}.lang a::after{content:"";position:absolute;inset:-6px}}
+@media(min-width:768px) and (max-height:520px) and (orientation:landscape){.site .header .lang{--hu:min(100vw / 890,1.1px);top:19px;inset-inline-end:2.5vw}.site .header .lang a{padding:calc(10 * var(--hu)) calc(12 * var(--hu))}}
+
+/* phones: at the bottom of the open menu */
+@media(max-width:767px){
+.lang-wide{display:none}
+.site .header .lang{--hm:min(100vw / 390,1.5px);position:absolute;z-index:2;inset-inline-start:calc(28 * var(--hm));top:calc(100vh - 78 * var(--hm));top:calc(100dvh - 78 * var(--hm));opacity:0;visibility:hidden;transition:opacity .35s,visibility .35s}
+.site .header[data-menu] .lang{opacity:1;visibility:visible}
+.lang a{height:calc(38 * var(--hm));padding:0 calc(20 * var(--hm));font-size:calc(15 * var(--hm));background:var(--brown);color:var(--paper)}
+.site .header.std-menu nav{padding-bottom:calc(100 * var(--hm))}
+}
+@media(prefers-reduced-motion:reduce){.site .header .lang,.lang a{transition:none!important}}

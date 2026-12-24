@@ -8,14 +8,14 @@
 
 .ct-wall{position:absolute;inset:0;overflow:hidden}
 .ct-wall canvas{display:block;width:100%;height:100%}
-.ct-a .ct-in{padding:clamp(118px,15svh,150px) 10% 0 calc(30px + 5%);pointer-events:none}
+.ct-a .ct-in{padding-block:clamp(118px,15svh,150px) 0;padding-inline:calc(30px + 5%) 10%;pointer-events:none}
 .ct h1{font-size:clamp(28px,2.6vw,40px);font-weight:700;letter-spacing:-.04em;line-height:1.08;margin:0;text-transform:uppercase}
 .ct ul{list-style:none;margin:clamp(18px,3svh,28px) 0 0;padding:0;display:grid;gap:clamp(10px,1.7svh,16px)}
 .ct li a{display:inline-flex;align-items:flex-start;gap:13px;font-size:clamp(14px,1.08vw,16px);line-height:1.45;overflow-wrap:anywhere;pointer-events:auto;user-select:text}
 .ct li svg{flex:none;width:20px;height:20px;margin-top:1px;transition:transform .3s cubic-bezier(.34,1.56,.64,1)}
 .ct li span{text-wrap:balance}
 
-.ct-b .ct-in{display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,3.6svh,38px) 34px;padding:130px 9% 60px max(200px,20%)}
+.ct-b .ct-in{display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,3.6svh,38px) 34px;padding-block:130px 60px;padding-inline:max(200px,20%) 9%}
 .ct-f{display:block;min-width:0}
 .ct-f.is-wide,.ct-send{grid-column:1/-1}
 .ct-f span{display:block;font-size:14px;font-weight:700;line-height:1.35}
@@ -47,18 +47,18 @@
 /* phones on their side: still side by side, only tighter */
 @media (min-width:560px) and (max-height:520px){
   .ct{min-height:100svh}
-  .ct-a .ct-in{padding:92px 8% 0 max(24px,env(safe-area-inset-left))}
+  .ct-a .ct-in{padding-block:92px 0;padding-inline:max(24px,env(safe-area-inset-left),env(safe-area-inset-right)) 8%}
   .ct h1{font-size:25px}
   .ct ul{gap:8px;margin-top:14px}.ct li a{font-size:14px;gap:10px}.ct li svg{width:18px;height:18px}
   .ct-b{align-items:flex-start}
-  .ct-b .ct-in{gap:16px 22px;padding:94px max(24px,env(safe-area-inset-right)) 44px clamp(96px,18%,120px)}
+  .ct-b .ct-in{gap:16px 22px;padding-block:94px 44px;padding-inline:clamp(96px,18%,120px) max(24px,env(safe-area-inset-left),env(safe-area-inset-right))}
   .ct-f span{font-size:13px}
   .ct .ct-f :is(input,textarea){padding:5px 0 6px;font-size:16px}
   .ct-send button{padding:13px 28px}
 }
 @media (min-width:560px) and (max-width:700px) and (max-height:520px){
   .ct{grid-template-columns:44% 56%}
-  .ct-a .ct-in{padding-right:10px}
+  .ct-a .ct-in{padding-inline-end:10px}
   .ct li a{font-size:13px}
 }
 @media (prefers-reduced-motion:reduce){.ct.is-locking .ct-half{animation:none}}

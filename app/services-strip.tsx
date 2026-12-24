@@ -1,6 +1,7 @@
 'use client';
 import {useEffect, useRef} from 'react';
 import type {CSSProperties} from 'react';
+import {useLang} from './lang';
 import {liftInTurn} from './lift';
 import {LANDSCAPE, useLandscape} from './landscape';
 import {piecePath} from './puzzle';
@@ -10,8 +11,6 @@ import './services-strip.css';
 // another, each locking into the one before it. The newest locked piece turns brown.
 // A locked piece under the mouse lifts out and takes the brown; every 8 seconds one does it by itself (lift.ts).
 // Numbers tuned by Yousef in _site-proposals/services-idea2-lab.html.
-type Service = [title: string, body: string];
-
 const TUNE = {
   ratio: 1.4,      // piece height / width
   tab: 0.21,       // tab size, share of the piece width
@@ -31,10 +30,15 @@ const PHONE = {...TUNE, length: 300 /* extra scroll while pinned, in vh */, stag
 const W = 200;
 // Extra scroll while pinned: every piece's share, then the hold at the end.
 const pinned = (n: number) => Math.round(TUNE.perCard * (n - 1 + TUNE.stagger) / (1 - TUNE.hold));
-const edges = (i: number, n: number) => ({l: i ? (i % 2 ? 1 : -1) : 0, r: i < n - 1 ? (i % 2 ? 1 : -1) : 0});
+// before: the side towards the piece before it, which is the left one, or the right one in Arabic
+const edges = (i: number, n: number, ar: boolean) => {
+  const before = i ? (i % 2 ? 1 : -1) : 0, after = i < n - 1 ? (i % 2 ? 1 : -1) : 0;
+  return ar ? {l: after, r: before} : {l: before, r: after};
+};
 
 // `as`: h2 on Home, h1 on the Services page where it is the page title.
-export function ServicesStrip({items, as: Title = 'h2'}: {items: Service[]; as?: 'h1' | 'h2'}) {
+export function ServicesStrip({as: Title = 'h2'}: {as?: 'h1' | 'h2'}) {
+  const {t: {services: {title: heading, items}}, ar, dir} = useLang();
   const root = useRef<HTMLElement>(null);
   // phones held sideways: the phone animation with wide, low pieces
   const wide = useLandscape(), H = W * (wide ? .5 : TUNE.ratio), tab = W * (wide ? .075 : TUNE.tab);
@@ -65,7 +69,7 @@ export function ServicesStrip({items, as: Title = 'h2'}: {items: Service[]; as?:
       pcs.forEach((el, i) => {
         const t = Math.min(1, Math.max(0, (k - i) / T.stagger));
         const e = 1 - Math.pow(1 - t, T.ease), u = 1 - e, s = i % 2 ? -1 : 1;
-        el.style.transform = `translate(${u * T.dx}vw,${u * T.dy * s}px) rotate(${-u * T.rot * s}deg)`;
+        el.style.transform = `translate(${u * T.dx * dir}vw,${u * T.dy * s}px) rotate(${-u * T.rot * s * dir}deg)`;
         el.classList.toggle('is-locked', t >= T.lock);
         if (t >= T.lock) last = i;
         if (phone.matches) { // centre piece i while it lands
@@ -73,7 +77,7 @@ export function ServicesStrip({items, as: Title = 'h2'}: {items: Service[]; as?:
           shift = i ? shift + (at - shift) * e : at;
         }
       });
-      row.style.transform = `translateX(${-shift}px)`;
+      row.style.transform = `translateX(${-shift * dir}px)`;
       pcs.forEach((el, i) => el.classList.toggle('is-current', i === last));
       if (last !== newest) { newest = last; lift.restart(); }
     };
@@ -100,18 +104,18 @@ export function ServicesStrip({items, as: Title = 'h2'}: {items: Service[]; as?:
     phone.addEventListener('change', onScroll);
     reset();
     return () => { lift.stop(); io.disconnect(); cancelAnimationFrame(raf); removeEventListener('scroll', onScroll); removeEventListener('resize', onScroll); motion.removeEventListener('change', reset); phone.removeEventListener('change', onScroll); };
-  }, []);
+  }, [dir]);
 
   return (
     <section ref={root} className="sv" aria-labelledby="sv-title" style={{'--sv-length': `${pinned(items.length)}px`, '--sv-length-phone': `${PHONE.length}vh`} as CSSProperties}>
       <div className="sv-stick">
-        <Title id="sv-title" className="sv-title">Services</Title>
+        <Title id="sv-title" className="sv-title">{heading}</Title>
         <ol className="sv-row">
           {items.map(([title, body], i) => (
             <li key={title} className="sv-piece" style={{aspectRatio: `${W}/${H}`}}>
               <div className="sv-lift">
                 <svg className="sv-shape" viewBox={`0 0 ${W} ${H}`} aria-hidden="true" focusable="false">
-                  <path d={piecePath(W, H, edges(i, items.length), tab)} />
+                  <path d={piecePath(W, H, edges(i, items.length, ar), tab)} />
                 </svg>
                 <div className="sv-text">
                   <span className="sv-num">{String(i + 1).padStart(2, '0')}</span>

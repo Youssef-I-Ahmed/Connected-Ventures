@@ -6,7 +6,7 @@
 .sv.is-animated{overflow-x:clip}
 .sv-title{font-size:clamp(38px,4.38vw,63px);font-weight:700;letter-spacing:-.04em;line-height:1.1;margin:0 0 clamp(28px,3vw,44px);text-transform:uppercase}
 .sv-row{display:flex;align-items:center;list-style:none;margin:0;padding:0;will-change:transform}
-.sv-piece{position:relative;flex:0 0 20%;margin-right:-1px;container-type:inline-size;will-change:transform}
+.sv-piece{position:relative;flex:0 0 20%;margin-inline-end:-1px;container-type:inline-size;will-change:transform}
 .sv-shape{position:absolute;inset:0;width:100%;height:100%;overflow:visible;display:block}
 .sv-shape path{fill:#d7d3cf;stroke:#33201a1f;stroke-width:1.2;filter:drop-shadow(0 2px 3px #33201a14);transition:fill .5s cubic-bezier(.23,1,.32,1)}
 .sv-piece.is-current .sv-shape path{fill:var(--brown)}
