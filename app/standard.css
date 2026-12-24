@@ -100,3 +100,17 @@ html:has(.std-menu[data-menu]){overflow:hidden}
 @keyframes fold-slide-2{from{opacity:0;transform:translateX(var(--sx,-14px))}}
 @keyframes fold-piece{from{opacity:0;transform:translate(var(--px,0),var(--py,0)) rotate(50deg)}}
 @keyframes fold-piece-2{from{opacity:0;transform:translate(var(--px,0),var(--py,0)) rotate(50deg)}}
+
+/* ---------- Phones: the menu button is the same moving icon (switch: menuIcon); open, it is the X ---------- */
+@media(max-width:767px){
+.site .header.std-menu .menu.has-icon { background: #33201a !important; border: 0; box-shadow: 0 0 0 1px rgb(235 230 225/.38); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.site .header.std-menu .menu.has-icon > span { background: #ebe6e1; opacity: 0; }
+.site .header.std-menu[data-menu] .menu.has-icon > span:nth-child(1), .site .header.std-menu[data-menu] .menu.has-icon > span:nth-child(3) { opacity: 1; }
+.site .header.std-menu .menu.has-icon > i { position: absolute; inset: 0; display: grid; place-items: center; --ground: #33201a; color: #ebe6e1; transition: opacity .25s, scale .35s cubic-bezier(.2,.8,.2,1); }
+.site .header.std-menu[data-menu] .menu.has-icon > i { opacity: 0; scale: .5; }
+.site .header.std-menu .menu .lines { display: block; width: 56%; height: auto; fill: currentColor; overflow: hidden; }
+.site .header.std-menu .menu .lines path { stroke: var(--ground); stroke-width: .8; }
+.site .header.std-menu .menu .lines .pb { fill: #8a7a73; }
+.site .header.std-menu .menu .lines .m { animation: fold-belt calc(1.9s - var(--p) * .25s) linear infinite paused; }
+@media (prefers-reduced-motion: reduce) { .site .header.std-menu .menu .lines .m { animation: none; } .site .header.std-menu .menu.has-icon > i, .site .header.std-menu .menu.has-icon > span { transition: none; } }
+}
