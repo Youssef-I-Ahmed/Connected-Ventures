@@ -55,12 +55,22 @@ export function foldNav({host, nav, lang, mark}: Parts) {
     open = false,
     leaving = 0,
     finger = false;
+  // lines: the icon moves while the header folds and for as long as it is open, then each part finishes its round and rests
+  let moving = false;
+  const move = (on: boolean) => {
+    moving = on;
+    if (on) btn.querySelectorAll<SVGElement>('.lines .m').forEach((p) => (p.style.animationPlayState = 'running'));
+  };
+  btn.addEventListener('animationiteration', (e) => {
+    if (!moving) (e.target as SVGElement).style.animationPlayState = 'paused';
+  });
   const show = (on: boolean) => {
     clearTimeout(leaving);
     on = on && folded;
     if (on === open) return;
     open = on;
     host.toggleAttribute('data-fold-open', on);
+    move(on);
     label(on);
   };
   const inside = (t: EventTarget | null) => pieces.some((p) => p.contains(t as Node));
@@ -104,6 +114,8 @@ export function foldNav({host, nav, lang, mark}: Parts) {
       folded = on;
       if (!on) show(false);
       host.toggleAttribute('data-folded', on);
+      move(on);
+      if (on) setTimeout(() => open || move(false), 900);
     },
     stop() {
       stopped = true;

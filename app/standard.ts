@@ -4,7 +4,7 @@ export const STANDARD = {
   headerSizes: true, // logo 77, nav pill 47 high with 12px words, growing with the screen like the other sites
   activeTab: true, // the current tab sits on a soft brown pill; hover scales 1.1. false = underline
   navHide: true, // logo and nav stay with you: they leave on scroll down and are back on any scroll up. false = left at the top of the page
-  foldMark: 'bars' as 'bars' | 'left' | 'logo', // what the menu button shows: 'bars' = a menu icon of three stripes, long puzzle pieces; 'left' = the left side of the logo, its ring of pieces; 'logo' = the whole logo
+  foldMark: 'lines' as 'lines' | 'bars' | 'left' | 'logo', // what the menu button shows: 'lines' = a menu icon of three lines, belts of locked puzzle pieces running for as long as it is open (as the waves run on Connected Flow); 'bars' = a menu icon of three stripes, long puzzle pieces; 'left' = the left side of the logo, its ring of pieces; 'logo' = the whole logo
   navFold: true, // from 768px up: past the top the header folds into one round button in the corner, the pages pour out of it. false = navHide there too
   fullMenu: true, // phones: round burger that turns into an X, menu over the whole screen. false = "Menu" button and small card
   footerWord: true, // the big footer name is close to Connected Group's letter size, up to 96% of the screen. false = as wide as it
