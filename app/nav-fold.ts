@@ -62,7 +62,9 @@ export function foldNav({host, nav, lang, mark}: Parts) {
     if (on) btn.querySelectorAll<SVGElement>('.lines .m').forEach((p) => (p.style.animationPlayState = 'running'));
   };
   btn.addEventListener('animationiteration', (e) => {
-    if (!moving) (e.target as SVGElement).style.animationPlayState = 'paused';
+    if (moving) return;
+    (e.target as SVGElement).style.animationPlayState = 'paused';
+    (e.target as SVGElement).getAnimations().forEach((a) => (a.currentTime = 0)); // the event comes a frame or two late: rest exactly on the drawing
   });
   const show = (on: boolean) => {
     clearTimeout(leaving);
