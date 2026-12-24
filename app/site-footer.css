@@ -78,7 +78,7 @@
   .ft-id h2{width:min-content;font-size:calc(15*var(--fm));white-space:normal}
   .ft .ft-tag{font-size:max(10px,calc(9.5*var(--fm)));letter-spacing:0;margin-top:calc(6*var(--fm))}
   .ft-group{font-size:max(9px,calc(8.3*var(--fm)));margin-top:calc(6*var(--fm));display:inline-block}
-  .ft-group svg{width:8px;height:8px;margin-left:3px}
+  .ft-group svg{width:8px;height:8px;margin-inline-start:3px}
   .ft-social{gap:calc(8*var(--fm));margin-top:calc(14*var(--fm))}
   .ft-social>*{width:calc(26*var(--fm));height:calc(26*var(--fm));padding:calc(6*var(--fm))}
   .ft-col{padding-top:0;font-size:max(9px,calc(8.3*var(--fm)))}

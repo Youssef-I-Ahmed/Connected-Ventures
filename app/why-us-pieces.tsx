@@ -2,6 +2,7 @@
 import {useEffect, useRef} from 'react';
 import type {ReactNode} from 'react';
 import * as THREE from 'three';
+import {useLang} from './lang';
 import {createStage, turning} from './stage3d';
 import './why-us-pieces.css';
 
@@ -115,10 +116,12 @@ function build(act: Act): Built {
     edges: act.cells.map(([c, r]) => [has(c, r - 1) ? -sign(c, r - 1, 1) : 0, has(c + 1, r) ? sign(c, r, 0) : 0, has(c, r + 1) ? sign(c, r, 1) : 0, has(c - 1, r) ? -sign(c - 1, r, 0) : 0]),
   };
 }
-function pose(act: Built, i: number, u: number): Pose {
+/** dir -1 (Arabic) is the same arrangement in a mirror, so roads and bars run from right to left */
+function pose(act: Built, i: number, u: number, dir: number): Pose {
   const [col, row] = act.cells[i], x = col - act.mid[0], y = row - act.mid[1], s = act.size;
   const [dx, dy, turn] = act.slide?.(i, x, y, u, row) ?? [0, 0, 0], [z, tip, swing] = act.lift?.(i, x, y, u, row) ?? [0, 0, 0];
-  return {x: (x + dx) * s, y: -(y + dy) * s, z: z * s, tip, swing, turn: -turn * Math.PI / 180, size: s, edges: act.edges[i], color: act.color(i, col, row)};
+  const [t, r, b, l] = act.edges[i];
+  return {x: (x + dx) * s * dir, y: -(y + dy) * s, z: z * s, tip, swing: swing * dir, turn: -turn * dir * Math.PI / 180, size: s, edges: dir < 0 ? [t, l, b, r] : [t, r, b, l], color: act.color(i, col, row)};
 }
 
 /** One side of a unit piece. The knob grows out of the middle of the side as |s| goes from 0 to 1. */
@@ -157,7 +160,7 @@ function geometryCache() {
 }
 
 function Stage({acts, items, className, children}: {acts: Act[]; items: Item[]; className: string; children: ReactNode}) {
-  const root = useRef<HTMLElement>(null);
+  const root = useRef<HTMLElement>(null), {dir} = useLang();
 
   useEffect(() => {
     const sec = root.current!, stick = sec.querySelector<HTMLElement>('.wp-stick')!, slot = sec.querySelector<HTMLElement>('.wp-slot')!;
@@ -197,9 +200,9 @@ function Stage({acts, items, className, children}: {acts: Act[]; items: Item[]; 
       const lock = ease(part(f, i ? 0 : .02, end ? .8 : .42)), go = end ? 0 : part(f, .58, 1), active = go > .5 ? i + 1 : i;
       if (active !== shown) { shown = active; list.forEach((el, k) => { el.classList.toggle('is-on', k === active); el.classList.toggle('is-past', k < active); }); }
       const g = ease(go), stand = (k: number) => mix(a.stand[k], b.stand[k], g);
-      board.rotation.set(stand(0) + tilt.y * .12, stand(1) + tilt.x * .2, stand(2));
+      board.rotation.set(stand(0) + tilt.y * .12, stand(1) * dir + tilt.x * .2, stand(2) * dir);
       pieces.forEach(({mesh, face, rim}, k) => {
-        const A = pose(a, k, 1 - lock), B = pose(b, k, 1), t = ease(part(go, k / COUNT * .35, k / COUNT * .35 + .65)), fly = Math.sin(t * Math.PI);
+        const A = pose(a, k, 1 - lock, dir), B = pose(b, k, 1, dir), t = ease(part(go, k / COUNT * .35, k / COUNT * .35 + .65)), fly = Math.sin(t * Math.PI);
         mesh.position.set(mix(A.x, B.x, t), mix(A.y, B.y, t), mix(A.z, B.z, t) + fly * (.7 + rnd(k) * .8));
         mesh.rotation.set(mix(A.tip, B.tip, t) + fly * (rnd(k + 31) - .5) * 1.5, mix(A.swing, B.swing, t) + fly * (rnd(k + 51) - .5) * 1.5, mix(A.turn, B.turn, t));
         mesh.scale.setScalar(mix(A.size, B.size, t));
@@ -211,7 +214,7 @@ function Stage({acts, items, className, children}: {acts: Act[]; items: Item[]; 
       if (hint) {
         const cols = Math.max(...a.cells.map(c => c[0]));
         haze.opacity = hint * .14; line.opacity = hint * .8;
-        ghost.scale.setScalar(a.size); ghost.position.set((cols + 1 - a.mid[0]) * a.size, (a.mid[1] - 2) * a.size, 0);
+        ghost.scale.setScalar(a.size); ghost.position.set((cols + 1 - a.mid[0]) * a.size * dir, (a.mid[1] - 2) * a.size, 0);
       }
       if (ready) { gl.render(scene, camera); drawn = true; }
     };
@@ -251,7 +254,7 @@ function Stage({acts, items, className, children}: {acts: Act[]; items: Item[]; 
       shapes.dispose(); pieces.forEach(({face, rim}) => { face.dispose(); rim.dispose(); });
       [slab, rims, haze, line].forEach(x => x.dispose()); view3d.dispose();
     };
-  }, [acts]);
+  }, [acts, dir]);
 
   return (
     <section ref={root} className={`wp ${className}`}>
@@ -277,13 +280,14 @@ function Stage({acts, items, className, children}: {acts: Act[]; items: Item[]; 
   );
 }
 
-export function WhyUsPieces({reasons, framework}: {reasons: Item[]; framework: Item[]}) {
+export function WhyUsPieces() {
+  const {t: {why}} = useLang();
   return (
     <>
-      <Stage acts={REASONS} items={reasons} className="wp-why"><h1>Why us?</h1></Stage>
-      <Stage acts={STEPS} items={framework} className="wp-frame">
-        <h2>Framework</h2>
-        <p className="wp-lead">And just in case you’re curious about how we bring the different pieces together, here’s <b>our framework:</b></p>
+      <Stage acts={REASONS} items={why.reasons} className="wp-why"><h1>{why.title}</h1></Stage>
+      <Stage acts={STEPS} items={why.steps} className="wp-frame">
+        <h2>{why.framework}</h2>
+        <p className="wp-lead">{why.lead}<b>{why.leadEnd}</b></p>
       </Stage>
     </>
   );

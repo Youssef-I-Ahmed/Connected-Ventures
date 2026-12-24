@@ -1,0 +1,48 @@
+/* Arabic pages only (app/(ar)/layout.tsx). Direction comes from logical properties in the page files; here is what the
+   script itself needs: Alexandria, no letter-spacing, taller lines. English names (lang="en") keep their own setting. */
+html[lang=ar] body{font-family:var(--font-ar),sans-serif}
+html[lang=ar] .site :not([lang=en],[lang=en] *){letter-spacing:0!important}
+
+/* header */
+.site .header.std-size>a{left:auto;inset-inline-start:calc(30 * var(--hu))}
+@media(max-width:767px){.site .header.std-menu>a{inset-inline-start:auto}.site .header.std-menu nav a{font-weight:700}}
+
+/* home: on wide screens the building fills the right side of the photo, so the words stay over the sky */
+.hero-scroll .hs-stage{direction:ltr}
+.hero-scroll :is(.hs-copy,.hs-cue){direction:rtl}
+.hero-scroll .hs-copy h1{line-height:1.4;margin-bottom:12px}
+.hs-headline-chunk{direction:rtl}
+.hs-progress::after{transform-origin:right}
+@media (max-width:1100px) and (max-aspect-ratio:6/5){
+  .hero-scroll .hs-stage{direction:rtl}
+  .hs-cue{right:auto;left:6%}
+}
+
+/* headings: room for dots above and letters below the line */
+.site :is(.sv-title,.ec-ask h2,.cp h1,.cp h2,.wp h1,.wp h2,.wp-list h3,.tw h1,.ct h1){line-height:1.35}
+.site .hz-h{line-height:1.35}
+.site .hz-serif{font-family:inherit;font-style:normal;font-weight:700}
+.site :is(.hz-sub,.cp p,.wp-list p,.ec-ans p){line-height:1.75}
+.site .wp-lead{line-height:1.6}
+
+/* the right half of the About board has the tabs that lock in, and here that is Mission */
+.site .s-mission{padding-left:calc(var(--u)*.38)}
+.site .s-vision{padding-left:calc(var(--u)*.24)}
+
+.tw-name{text-align:right}
+.site .tw-line{line-height:1.6}
+
+/* the halves of the Connect page come in from their own sides */
+@media (min-width:761px),(min-width:560px) and (max-height:520px){.site .ct{--apart:-7vw 0;--apart-a:7vw 0;--knock:-5px 0;--knock-a:5px 0}}
+.ct [dir=ltr]:is(input){text-align:right}
+
+/* footer */
+.site .ft{font-family:var(--font-ar),sans-serif}
+.site .ft-group{text-transform:none}
+.site .ft-group svg{scale:-1 1}
+.site .ft-companies a{justify-items:end}
+.ft-up{font-family:var(--font-footer),Inter,sans-serif}
+@media (hover:hover) and (pointer:fine){.site .ft-group:hover svg{translate:-2px -2px}}
+
+.ar-missing{min-height:100svh;display:grid;place-content:center;justify-items:center;gap:12px;text-align:center}
+.ar-missing :is(h1,p){margin:0}

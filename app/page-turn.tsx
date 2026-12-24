@@ -1,6 +1,7 @@
 'use client';
 import {useEffect, useLayoutEffect, useRef} from 'react';
 import {usePathname, useRouter} from 'next/navigation';
+import {barePath} from './lang';
 import {edge} from './site-footer';
 import './page-turn.css';
 
@@ -54,7 +55,7 @@ const CODE: Record<string, () => Promise<unknown>> = {
   '/why-us': () => import('./why-us-pieces'),
   '/careers': () => import('./careers-piece'),
 };
-const warm = (path: string) => CODE[path]?.().catch(() => undefined) ?? Promise.resolve();
+const warm = (path: string) => CODE[barePath(path)]?.().catch(() => undefined) ?? Promise.resolve();
 const wait = (ms: number) => new Promise<void>(done => setTimeout(done, ms));
 async function until(ok: () => unknown, most: number) { for (const end = performance.now() + most; !ok() && performance.now() < end;) await wait(16); }
 const linkOf = (e: Event) => {
@@ -72,7 +73,7 @@ export function PageTurn() {
     if (html.getAttribute('data-turn') !== 'open') return;
     let gone = false;
     const piece = loader.current!.firstElementChild!;
-    const page = location.pathname === '/' ? '.assembly-ready' : 'main > *';
+    const page = barePath(location.pathname) === '/' ? '.assembly-ready' : 'main > *';
     const loaded = Promise.race([wait(LONGEST), Promise.all([warm(location.pathname), document.fonts.ready, until(() => document.querySelector(page), LONGEST)])]);
     (async () => {
       let ready = false;
@@ -96,11 +97,12 @@ export function PageTurn() {
       if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || !canTurn()) return;
       const a = linkOf(e);
       if (!a || a.pathname === location.pathname || a.hash) return;
+      if ((barePath(a.pathname) === a.pathname) !== (barePath(location.pathname) === location.pathname)) return; // the other language is another document
       e.preventDefault(); // Next's link sees this and leaves the navigation to us
       if (busy || html.hasAttribute('data-turn')) return;
       busy = true;
       const to = a.pathname, href = to + a.search;
-      html.toggleAttribute('data-turn-dark', [to, location.pathname].includes('/about'));
+      html.toggleAttribute('data-turn-dark', [to, location.pathname].map(barePath).includes('/about'));
       try {
         await Promise.race([warm(to), wait(1500)]); // the old page stays alive while the next one loads
         html.setAttribute('data-turn', '');

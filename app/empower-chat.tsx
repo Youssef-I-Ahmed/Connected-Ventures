@@ -1,5 +1,6 @@
 'use client';
 import {useEffect, useRef} from 'react';
+import {useLang} from './lang';
 import {liftInTurn} from './lift';
 import {piecePath} from './puzzle';
 import './empower-chat.css';
@@ -9,7 +10,7 @@ import './empower-chat.css';
 // The one under the mouse lifts out, and every 8 seconds one does it by itself (lift.ts).
 // Without JS or with reduced motion everything is simply there.
 export function EmpowerChat({title, items}: {title: string; items: string[][]}) {
-  const root = useRef<HTMLDivElement>(null);
+  const root = useRef<HTMLDivElement>(null), {ar} = useLang();
 
   // The outlines follow the real size of each bubble, so they are drawn after layout.
   useEffect(() => {
@@ -22,7 +23,7 @@ export function EmpowerChat({title, items}: {title: string; items: string[][]}) 
       // where each joint sits: inside the stretch the two bubbles share
       const joint = box.slice(1).map((b, i) => {
         const from = Math.max(box[i].x, b.x), to = Math.min(box[i].x + box[i].w, b.x + b.w);
-        return from + (to - from) * (i ? .82 : .5);
+        return from + (to - from) * (i ? ar ? .18 : .82 : .5);
       });
       bubbles.forEach((b, i) => {
         const {x, w, h} = box[i], svg = b.querySelector('svg')!;
@@ -45,7 +46,7 @@ export function EmpowerChat({title, items}: {title: string; items: string[][]}) 
     }
     const lift = liftInTurn(talk, bubbles, b => b.classList.contains('is-in'));
     return () => { lift.stop(); size.disconnect(); seen?.disconnect(); talk.classList.remove('is-animated'); };
-  }, []);
+  }, [ar]);
 
   return (
     <section className="ec" aria-labelledby="ec-title">

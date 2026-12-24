@@ -1,5 +1,5 @@
 # Connected Ventures
-Standalone Next.js + TypeScript website reconstructed from the user's Figma Sites export. Seven routes: Home, About, Subsidiaries, Services, Why Us, Careers, Contact.
+Standalone Next.js + TypeScript website reconstructed from the user's Figma Sites export. Seven routes: Home, About, Subsidiaries, Services, Why Us, Careers, Contact. Each one also in Arabic under `/ar` (right to left); every word of both languages is in `app/copy.ts`.
 
 ## Run locally
 Node.js 20+ recommended.

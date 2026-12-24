@@ -1,6 +1,7 @@
 'use client';
 import {useEffect, useRef} from 'react';
 import * as THREE from 'three';
+import {canvasFont, loadFont, useLang} from './lang';
 import {createStage, turning} from './stage3d';
 import './careers-piece.css';
 
@@ -12,7 +13,7 @@ import './careers-piece.css';
 */
 const EVERY = 8;                         // seconds from one lift to the next
 const UP = 1.1, HOLD = 1, DOWN = .9;     // seconds: out, waiting in the air, back in
-const TAB = .25, DEPTH = .28, YOU = 5;   // YOU: right column, middle row
+const TAB = .25, DEPTH = .28, YOU = 5;   // YOU: right column, middle row. Arabic shows the whole board mirrored
 const LINEN = '#cbbcae', COPPER = '#a06a47', PAPER = '#ebe6e1';
 /** [top, right, bottom, left] of the nine pieces: 1 knob, -1 socket, 0 flat */
 const EDGES = [[0, -1, 1, 0], [0, -1, 1, 1], [0, 0, -1, 1], [-1, -1, -1, 0], [-1, 1, -1, 1], [1, 0, 1, -1], [1, 1, 0, 0], [1, -1, 0, -1], [-1, 0, 0, 1]];
@@ -46,18 +47,18 @@ function outline([t, r, b, l]: number[]) {
   side(p, -.5, -.5, 1, 0, 0, -1, b); side(p, .5, -.5, 0, 1, 1, 0, r); side(p, .5, .5, -1, 0, 0, 1, t); side(p, -.5, .5, 0, -1, -1, 0, l);
   return new THREE.Shape(p);
 }
-function label(text: string) {
+function label(text: string, font: string, dir: number) {
   const c = document.createElement('canvas'), g = c.getContext('2d')!;
   c.width = c.height = 512;
-  g.fillStyle = PAPER; g.font = '700 104px Inter, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text.toUpperCase(), 300, 262); // right of centre, clear of the socket
+  g.fillStyle = PAPER; g.font = `700 104px ${font}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text.toUpperCase(), 256 + 44 * dir, 262); // off centre, clear of the socket
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
   return tex;
 }
 
-export function CareersPiece({text}: {text: string}) {
+export function CareersPiece() {
   const root = useRef<HTMLElement>(null);
-  const [head, ...paragraphs] = text.split('\n\n');
+  const {t: {careers}, ar, dir} = useLang();
 
   useEffect(() => {
     const sec = root.current!, slot = sec.querySelector<HTMLElement>('.cp-slot')!, canvas = sec.querySelector('canvas')!;
@@ -79,11 +80,11 @@ export function CareersPiece({text}: {text: string}) {
     scene.add(board);
     const pieces = EDGES.map((edges, i) => {
       const color = new THREE.Color(i === YOU ? COPPER : LINEN);
-      const geo = keep(new THREE.ExtrudeGeometry(outline(edges), {depth: DEPTH, bevelEnabled: true, bevelThickness: .014, bevelSize: .012, bevelOffset: -.016, bevelSegments: 2}));
+      const geo = keep(new THREE.ExtrudeGeometry(outline(ar ? [edges[0], edges[3], edges[2], edges[1]] : edges), {depth: DEPTH, bevelEnabled: true, bevelThickness: .014, bevelSize: .012, bevelOffset: -.016, bevelSegments: 2}));
       geo.translate(0, 0, -DEPTH / 2);
       const mesh = new THREE.Mesh(geo, [keep(new THREE.MeshLambertMaterial({color})), keep(new THREE.MeshLambertMaterial({color: color.clone().lerp(new THREE.Color('#ffffff'), .16)}))]);
       mesh.castShadow = mesh.receiveShadow = true; mesh.rotation.order = 'ZYX';
-      mesh.position.set(i % 3 - 1, 1 - Math.floor(i / 3), 0);
+      mesh.position.set((i % 3 - 1) * dir, 1 - Math.floor(i / 3), 0);
       board.add(mesh);
       return mesh;
     });
@@ -92,18 +93,19 @@ export function CareersPiece({text}: {text: string}) {
 
     const mouse = {x: 0, y: 0}, tilt = {x: 0, y: 0};
     let raf = 0, last = 0, clock = 0, seen = false, gone = false, ready = false, still = '';
-    // the word is painted once Inter is here
-    document.fonts.load('700 104px Inter').catch(() => undefined).then(() => {
+    // the word is painted once its font is here
+    const font = canvasFont(ar);
+    loadFont(700, font, careers.you).catch(() => undefined).then(() => {
       if (gone) return;
-      face.material.map = keep(label('You')); face.material.needsUpdate = true; face.visible = true; still = ''; draw();
+      face.material.map = keep(label(careers.you, font, dir)); face.material.needsUpdate = true; face.visible = true; still = ''; draw();
     });
 
     const draw = () => {
       if (!ready) return;
       const {out, knock} = calm ? {out: 0, knock: 0} : beat(clock);
-      board.rotation.set(-.16 + tilt.y * .12 + knock * .012, -.4 + tilt.x * .2 + knock * .022, .03);
-      you.position.set(1 + out * .42 + tilt.x * out * .4, out * .12 - tilt.y * out * .3, out * 1.5);
-      you.rotation.set(out * .22, out * .12, out * -.23);
+      board.rotation.set(-.16 + tilt.y * .12 + knock * .012, (-.4 + knock * .022) * dir + tilt.x * .2, .03 * dir);
+      you.position.set((1 + out * .42) * dir + tilt.x * out * .4, out * .12 - tilt.y * out * .3, out * 1.5);
+      you.rotation.set(out * .22, out * .12 * dir, out * -.23 * dir);
       gl.render(scene, camera);
     };
     const loop = (now: number) => {
@@ -148,16 +150,16 @@ export function CareersPiece({text}: {text: string}) {
       document.removeEventListener('visibilitychange', run); removeEventListener('pointermove', move);
       trash.forEach(x => x.dispose()); view3d.dispose();
     };
-  }, []);
+  }, [careers, ar, dir]);
 
   return (
     <section ref={root} className="cp">
       <canvas aria-hidden="true" />
       <div className="cp-cols">
         <div>
-          <h1>Careers</h1>
-          <h2>{head.match(/[^.]+\./g)!.map(s => <span key={s}>{s.trim()} </span>)}</h2>
-          {paragraphs.map(p => <p key={p}>{p.trim()}</p>)}
+          <h1>{careers.title}</h1>
+          <h2>{careers.head.map(s => <span key={s}>{s} </span>)}</h2>
+          {careers.text.map(p => <p key={p}>{p}</p>)}
         </div>
         <div className="cp-slot" />
       </div>

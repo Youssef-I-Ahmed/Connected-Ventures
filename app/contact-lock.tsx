@@ -1,6 +1,7 @@
 'use client';
 import {useEffect, useRef, useState} from 'react';
 import type {FormEvent, ReactNode} from 'react';
+import {useLang} from './lang';
 import {edge} from './site-footer';
 import './contact-lock.css';
 
@@ -12,11 +13,11 @@ import './contact-lock.css';
 */
 const EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL || 'connect@connected.group';
 const ADDRESS = 'Al Khibeesi, Al Shallah street, Al Ain, Abu Dhabi UAE';
-// details and icons as on connected.group/connect
+// details and icons as on connected.group/connect; the address is written in the language of the page (copy.ts)
 const DETAILS: {text: string; href: string; box: string; icon: string}[] = [
   {text: '+971 3 733 3677', href: 'tel:+97137333677', box: '2 2 20 20', icon: 'M20 15.5c-1.25 0-2.45-.2-3.57-.57-.35-.11-.74-.03-1.02.24l-2.2 2.2c-2.83-1.44-5.15-3.75-6.59-6.59l2.2-2.21c.28-.26.36-.65.25-1C8.7 6.45 8.5 5.25 8.5 4c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1 0 9.39 7.61 17 17 17 .55 0 1-.45 1-1v-3.5c0-.55-.45-1-1-1zM19 12h2c0-4.97-4.03-9-9-9v2c3.87 0 7 3.13 7 7zm-4 0h2c0-2.76-2.24-5-5-5v2c1.66 0 3 1.34 3 3z'},
   {text: EMAIL, href: 'mailto:' + EMAIL, box: '0 -2.26 22.68 22.68', icon: 'M22.68 0L0 0L0 18.15L22.68 18.15L22.68 0ZM20.42 4.54L11.34 10.21L2.27 4.54L2.27 2.27L11.34 7.94L20.42 2.27L20.42 4.54Z'},
-  {text: ADDRESS, href: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(ADDRESS), box: '-2.55 0 23.82 23.82', icon: 'M9.36 0C6.88 0 4.5 0.99 2.74 2.74C0.99 4.5 0 6.88 0 9.36C0 11.38 0.66 13.36 1.89 14.97C1.89 14.97 2.14 15.31 2.18 15.36L9.36 23.82L16.54 15.35C16.57 15.31 16.83 14.97 16.83 14.97C18.06 13.35 18.72 11.38 18.71 9.36C18.71 6.88 17.72 4.5 15.97 2.74C14.22 0.99 11.84 0 9.36 0ZM9.36 12.76C8.68 12.76 8.03 12.56 7.47 12.19C6.91 11.81 6.47 11.28 6.21 10.66C5.96 10.04 5.89 9.35 6.02 8.69C6.15 8.03 6.48 7.43 6.95 6.95C7.43 6.48 8.03 6.15 8.69 6.02C9.35 5.89 10.04 5.96 10.66 6.21C11.28 6.47 11.81 6.91 12.19 7.47C12.56 8.03 12.76 8.68 12.76 9.36C12.76 10.26 12.4 11.12 11.76 11.76C11.12 12.4 10.26 12.76 9.36 12.76Z'},
+  {text: '', href: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(ADDRESS), box: '-2.55 0 23.82 23.82', icon: 'M9.36 0C6.88 0 4.5 0.99 2.74 2.74C0.99 4.5 0 6.88 0 9.36C0 11.38 0.66 13.36 1.89 14.97C1.89 14.97 2.14 15.31 2.18 15.36L9.36 23.82L16.54 15.35C16.57 15.31 16.83 14.97 16.83 14.97C18.06 13.35 18.72 11.38 18.71 9.36C18.71 6.88 17.72 4.5 15.97 2.74C14.22 0.99 11.84 0 9.36 0ZM9.36 12.76C8.68 12.76 8.03 12.56 7.47 12.19C6.91 11.81 6.47 11.28 6.21 10.66C5.96 10.04 5.89 9.35 6.02 8.69C6.15 8.03 6.48 7.43 6.95 6.95C7.43 6.48 8.03 6.15 8.69 6.02C9.35 5.89 10.04 5.96 10.66 6.21C11.28 6.47 11.81 6.91 12.19 7.47C12.56 8.03 12.76 8.68 12.76 9.36C12.76 10.26 12.4 11.12 11.76 11.76C11.12 12.4 10.26 12.76 9.36 12.76Z'},
 ];
 
 const CLICK = .93;               // seconds from the start of the lock to the click, see ct-left in the css
@@ -110,7 +111,7 @@ function startWall(half: HTMLElement, fields: (HTMLInputElement | HTMLTextAreaEl
     pieces.filter(p => p.y <= -1 && p.y > -H).sort((a, b) => b.y - a.y).forEach(put);
     for (const q of gaps) if (q.k > 0) {
       const e = 1 - (1 - q.k) ** 3, up = q.k < 1 ? Math.sin(Math.PI * e) : 0, s = light(q.c, q.r);
-      const wide = !stacked(half), fromX = wide ? W + u * .4 : W / 2 - u / 2, fromY = wide ? H / 2 - u / 2 : H + u * .4; // where the big knob is
+      const wide = !stacked(half), rtl = document.documentElement.dir === 'rtl', fromX = wide ? rtl ? -u * 1.4 : W + u * .4 : W / 2 - u / 2, fromY = wide ? H / 2 - u / 2 : H + u * .4; // where the big knob is
       paint(q.path, mix(fromX, q.c * u, e), mix(fromY, top + q.r * u, e) - up * u * .7 - s * u * .18, blend(COPPER, GLOW, s), (1 - e) * 1.5, 1 + up * .18, up * u);
     }
   };
@@ -168,6 +169,7 @@ function Field({label, wide, children}: {label: string; wide?: boolean; children
 export function ContactLock() {
   const root = useRef<HTMLElement>(null), play = useRef<(sent: boolean) => void>(() => {});
   const [status, setStatus] = useState('');
+  const {t: {contact: copy}, ar} = useLang();
 
   useEffect(() => {
     const sec = root.current!, halves = Array.from(sec.querySelectorAll<HTMLElement>('.ct-half'));
@@ -177,7 +179,7 @@ export function ContactLock() {
     const shape = () => halves.forEach((half, i) => {
       const w = half.clientWidth, h = half.clientHeight, wide = !stacked(half), s = i ? -1 : 1;
       if (!w || !h) return; // hidden while the page changes
-      const signs = wide ? [0, i ? 0 : s, 0, i ? s : 0] : [i ? s : 0, 0, i ? 0 : s, 0];
+      const signs = wide ? (i === 0) !== ar ? [0, s, 0, 0] : [0, 0, 0, s] : [i ? s : 0, 0, i ? 0 : s, 0];
       half.querySelector('path')!.setAttribute('d', outline(w, h, signs, wide ? Math.min(128, h * .15) : 64));
     });
     play.current = sent => {
@@ -189,7 +191,7 @@ export function ContactLock() {
     halves.forEach(h => ro.observe(h));
     shape(); play.current(false);
     return () => { clearTimeout(timer); ro.disconnect(); wall.stop(); };
-  }, []);
+  }, [ar]);
 
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -197,8 +199,8 @@ export function ContactLock() {
     play.current(true);
     // the halves lock first, then the visitor's email app opens
     setTimeout(() => {
-      window.location.href = 'mailto:' + EMAIL + '?subject=' + encodeURIComponent('Connected Ventures inquiry') + '&body=' + encodeURIComponent(body);
-      setStatus('Review and send the inquiry in your email application.');
+      window.location.href = 'mailto:' + EMAIL + '?subject=' + encodeURIComponent(copy.subject) + '&body=' + encodeURIComponent(body);
+      setStatus(copy.sent);
     }, 1500);
   }
 
@@ -208,20 +210,20 @@ export function ContactLock() {
         <svg aria-hidden="true"><path /></svg>
         <div className="ct-wall" aria-hidden="true"><canvas /></div>
         <div className="ct-in">
-          <h1>Let’s CONNECT!</h1>
-          <ul>{DETAILS.map(d => <li key={d.text}><a href={d.href} {...(d.href.startsWith('https') ? {target: '_blank', rel: 'noopener noreferrer'} : {})}><svg viewBox={d.box} aria-hidden="true"><path fill="currentColor" d={d.icon} /></svg><span>{d.text}</span></a></li>)}</ul>
+          <h1>{copy.title}</h1>
+          <ul>{DETAILS.map(d => <li key={d.icon}><a href={d.href} {...(d.href.startsWith('https') ? {target: '_blank', rel: 'noopener noreferrer'} : {})}><svg viewBox={d.box} aria-hidden="true"><path fill="currentColor" d={d.icon} /></svg><span dir={d.text ? 'ltr' : undefined}>{d.text || copy.address}</span></a></li>)}</ul>
         </div>
       </div>
       <div className="ct-half ct-b">
         <svg aria-hidden="true"><path /></svg>
         <form className="ct-in" onSubmit={submit}>
-          <Field label="Full Name"><input name="Full Name" autoComplete="name" required /></Field>
-          <Field label="Phone Number"><input name="Phone Number" type="tel" autoComplete="tel" /></Field>
-          <Field label="Email"><input name="Email" type="email" autoComplete="email" required /></Field>
-          <Field label="Company / Organization"><input name="Company / Organization" autoComplete="organization" /></Field>
-          <Field label="What are you interested in?" wide><input name="Interest" autoComplete="off" /></Field>
-          <Field label="Tell us more about your inquiry…" wide><textarea name="Inquiry" rows={2} autoComplete="off" /></Field>
-          <div className="ct-send"><p role="status">{status}</p><button type="submit">Send Message</button></div>
+          <Field label={copy.name}><input name={copy.name} autoComplete="name" required /></Field>
+          <Field label={copy.phone}><input name={copy.phone} type="tel" dir={ar ? 'ltr' : undefined} autoComplete="tel" /></Field>
+          <Field label={copy.email}><input name={copy.email} type="email" dir={ar ? 'ltr' : undefined} autoComplete="email" required /></Field>
+          <Field label={copy.company}><input name={copy.company} autoComplete="organization" /></Field>
+          <Field label={copy.interest} wide><input name={copy.mailInterest} autoComplete="off" /></Field>
+          <Field label={copy.inquiry} wide><textarea name={copy.mailInquiry} rows={2} autoComplete="off" /></Field>
+          <div className="ct-send"><p role="status">{status}</p><button type="submit">{copy.send}</button></div>
         </form>
       </div>
     </section>

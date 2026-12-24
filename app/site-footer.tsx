@@ -3,6 +3,7 @@ import Link from 'next/link';
 import {useEffect, useRef} from 'react';
 import type {CSSProperties, ReactNode} from 'react';
 import {Alexandria, Inter} from 'next/font/google';
+import {useLang} from './lang';
 import {STANDARD} from './standard';
 import './site-footer.css';
 
@@ -66,6 +67,7 @@ function startWordmark(footer: HTMLElement) {
     k.scale(D, D);
     k.font = `800 ${size}px ${style.fontFamily}`;
     k.fillStyle = color;
+    k.textAlign = 'left'; // the name is English on the Arabic pages too
     const base = pad + (H + k.measureText('H').actualBoundingBoxAscent) / 2;
     let x = pad;
     for (const ch of WORD) { k.fillText(ch, x, base); x += k.measureText(ch).width + spacing; }
@@ -191,15 +193,17 @@ function drawKnobs(svg: SVGSVGElement) {
   const w = svg.clientWidth, small = innerWidth <= 760, n = small ? 2 : Math.max(2, Math.round(w / 420)), t = small ? 13 : 25;
   // on Contact the page ends in two colours, so each knob takes the one above it
   const aside = document.querySelector<HTMLElement>('.page-contact .ct-a');
-  const split = aside && aside.offsetWidth < w ? aside.offsetWidth : 0; // not the rect: the half is still sliding in when this first runs
+  const rtl = document.documentElement.dir === 'rtl'; // the brown half is on the right
+  const split = aside && aside.offsetWidth < w ? rtl ? w - aside.offsetWidth : aside.offsetWidth : 0; // not the rect: the half is still sliding in when this first runs
   svg.innerHTML = Array.from({length: n}, (_, i) => {
     let c = (i + .5) * w / n;
     if (split && Math.abs(c - split) < t * 1.6) c = split + (c < split ? -1.6 : 1.6) * t; // never across the two colours
-    return `<path d="M${c - t} -1L${c - t} 0${edge(c - t, 0, c + t, 0, 0, 1, 1, t)}L${c + t} -1Z"${c < split ? ' style="fill:var(--brown)"' : ''}/>`;
+    return `<path d="M${c - t} -1L${c - t} 0${edge(c - t, 0, c + t, 0, 0, 1, 1, t)}L${c + t} -1Z"${split && c < split !== rtl ? ' style="fill:var(--brown)"' : ''}/>`;
   }).join('');
 }
 
 export function SiteFooter() {
+  const {t: {footer}, to} = useLang();
   const root = useRef<HTMLElement>(null);
   const knobs = useRef<SVGSVGElement>(null);
 
@@ -225,9 +229,9 @@ export function SiteFooter() {
       <footer ref={root} className={`ft${STANDARD.footerWord ? ' std-word' : ''} ${display.variable} ${text.variable}`}>
         <div className="ft-top">
           <div>
-            <div className="ft-id"><img src="/assets/logo.svg" alt="" /><h2>Connected Ventures</h2></div>
-            <p className="ft-tag">CONNECTIONS THAT EMPOWER.</p>
-            <a className="ft-group" href="https://www.connected.group" target="_blank" rel="noopener noreferrer">Part of Connected Group<svg viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3.5 8.5l5-5M4.5 3.5h4v4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg></a>
+            <div className="ft-id"><img src="/assets/logo.svg" alt="" /><h2 lang="en" dir="ltr">Connected Ventures</h2></div>
+            <p className="ft-tag">{footer.tag}</p>
+            <a className="ft-group" href="https://www.connected.group" target="_blank" rel="noopener noreferrer">{footer.group}Connected Group<svg viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3.5 8.5l5-5M4.5 3.5h4v4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg></a>
             <div className="ft-social">
               {SOCIAL.map(({name, href, icon}) => {
                 const svg = <svg viewBox="0 0 24 24" aria-hidden="true">{icon}</svg>;
@@ -238,16 +242,16 @@ export function SiteFooter() {
             </div>
           </div>
           <div className="ft-col ft-companies">
-            <h3>Sister Companies</h3>
-            <ul>{COMPANIES.map(([name, color]) => <li key={name}><Link href="/subsidiaries" data-text={`Connected ${name}`} style={{'--c': color} as CSSProperties}><span>Connected {name}</span></Link></li>)}</ul>
+            <h3>{footer.companies}</h3>
+            <ul>{COMPANIES.map(([name, color]) => <li key={name}><Link href={to('/subsidiaries')} lang="en" dir="ltr" data-text={`Connected ${name}`} style={{'--c': color} as CSSProperties}><span>Connected {name}</span></Link></li>)}</ul>
           </div>
           <div className="ft-col">
-            <h3>Support</h3>
-            <ul><li><Link href="/contact">Connect</Link></li></ul>
+            <h3>{footer.support}</h3>
+            <ul><li><Link href={to('/contact')}>{footer.connect}</Link></li></ul>
           </div>
         </div>
-        <div className="ft-bar"><span>© 2026 Connected Ventures. <span style={{display: 'inline-block'}}>All rights reserved.</span></span><button type="button" onClick={toTop}>Back to top ↑</button></div>
-        <div className="ft-word" aria-hidden="true"><p>{WORD}</p><canvas /></div>
+        <div className="ft-bar"><span>© 2026 Connected Ventures. <span style={{display: 'inline-block'}}>{footer.rights}</span></span><button type="button" onClick={toTop}>{footer.top} <span className="ft-up">↑</span></button></div>
+        <div className="ft-word" aria-hidden="true"><p lang="en" dir="ltr">{WORD}</p><canvas /></div>
       </footer>
     </>
   );
