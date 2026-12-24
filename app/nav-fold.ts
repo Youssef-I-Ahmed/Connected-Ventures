@@ -2,6 +2,35 @@
 // the corner, with this site's own mark in it. Pointing at it, a tap or Enter pours the pages out beside it, the nearest word
 // first, and the language button under it. The same idea on every site: docs/SITE-STANDARDS.md in connectedgroup-web.
 // Styles: app/standard.css, "Folding header".
+/** Runs the icon's parts, and brings each one to rest at the end of its own round. */
+export function iconMotion(btn: HTMLElement) {
+  let moving = false;
+  btn.addEventListener('animationiteration', (e) => {
+    if (moving) return;
+    const part = e.target as SVGElement;
+    part.style.animationPlayState = 'paused';
+    part.getAnimations().forEach((a) => (a.currentTime = 0)); // the event comes a frame or two late: rest exactly on the drawing
+  });
+  return (on: boolean) => {
+    moving = on;
+    if (on) btn.querySelectorAll<SVGElement>('.lines .m').forEach((p) => (p.style.animationPlayState = 'running'));
+  };
+}
+
+/** Touch screens have no hover, so the icon plays by itself every 8 seconds while ready(); keep() = something else wants it running. */
+export function playEvery8(move: (on: boolean) => void, ready: () => boolean, keep: () => boolean = () => false) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return () => {};
+  let rest = 0;
+  const play = () => {
+    if (document.hidden || !ready()) return;
+    move(true);
+    clearTimeout(rest);
+    rest = window.setTimeout(() => keep() || move(false), 1600);
+  };
+  const first = window.setTimeout(play, 1200), loop = window.setInterval(play, 8000);
+  return () => { clearTimeout(first); clearTimeout(rest); clearInterval(loop); };
+}
+
 type Parts = {host: HTMLElement; nav: HTMLElement; lang?: HTMLElement | null; mark: string};
 export function foldNav({host, nav, lang, mark}: Parts) {
   const ar = document.documentElement.lang === 'ar';
@@ -56,16 +85,7 @@ export function foldNav({host, nav, lang, mark}: Parts) {
     leaving = 0,
     finger = false;
   // lines: the icon moves while the header folds and for as long as it is open, then each part finishes its round and rests
-  let moving = false;
-  const move = (on: boolean) => {
-    moving = on;
-    if (on) btn.querySelectorAll<SVGElement>('.lines .m').forEach((p) => (p.style.animationPlayState = 'running'));
-  };
-  btn.addEventListener('animationiteration', (e) => {
-    if (moving) return;
-    (e.target as SVGElement).style.animationPlayState = 'paused';
-    (e.target as SVGElement).getAnimations().forEach((a) => (a.currentTime = 0)); // the event comes a frame or two late: rest exactly on the drawing
-  });
+  const move = iconMotion(btn);
   const show = (on: boolean) => {
     clearTimeout(leaving);
     on = on && folded;
@@ -102,6 +122,7 @@ export function foldNav({host, nav, lang, mark}: Parts) {
     p.addEventListener('pointerleave', leave);
   });
   btn.addEventListener('click', click);
+  const still = matchMedia('(hover: none)').matches ? playEvery8(move, () => folded && !open, () => open) : null; // iPad
   document.addEventListener('pointerdown', down);
   document.addEventListener('keydown', key);
   host.addEventListener('focusout', out);
@@ -122,6 +143,7 @@ export function foldNav({host, nav, lang, mark}: Parts) {
     stop() {
       stopped = true;
       clearTimeout(leaving);
+      still?.();
       removeEventListener('resize', measure);
       document.removeEventListener('pointerdown', down);
       document.removeEventListener('keydown', key);
