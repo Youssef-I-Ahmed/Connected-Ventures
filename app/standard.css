@@ -65,9 +65,21 @@ html:has(.std-menu[data-menu]){overflow:hidden}
 .site .header.std-hide[data-folds][data-fold-open] .fold-btn{scale:1.06;transition-delay:0s}
 /* the mark: the logo, whose puzzle pieces come in one after the other */
 .site .header.std-hide[data-folds] .fold-btn svg{display:block;width:66%;height:auto;overflow:visible}
+.site .header.std-hide[data-folds] .fold-btn svg.left{width:56%}
+.site .header.std-hide[data-folds] .fold-btn svg.bars{width:58%}
 .site .header.std-hide[data-folds] .fold-btn path{fill:var(--light);transform-box:fill-box;transform-origin:center}
 .site .header.std-hide[data-folds][data-folded] .fold-btn path{animation:fold-piece .7s var(--fold-out) calc(.25s + var(--p,0) * 70ms) both}
 .site .header.std-hide[data-folds][data-fold-open] .fold-btn path{animation:fold-piece-2 .7s var(--fold-out) calc(var(--p,0) * 60ms) both}
+/* three belts of puzzle pieces (switch: foldMark 'lines'); nav-fold.ts runs and rests them */
+.site .header.std-hide[data-folds] .fold-btn svg.lines{width:56%;overflow:hidden}
+.site .header.std-hide[data-folds] .fold-btn .lines path{animation:none;stroke:var(--ground);stroke-width:.8}
+.site .header.std-hide[data-folds] .fold-btn .lines .pb{fill:#8a7a73}
+.site .header.std-hide[data-folds] .fold-btn .lines .m{animation:fold-belt calc(1.9s - var(--p) * .25s) linear infinite paused}
+/* the three stripes (switch: foldMark 'bars'): each piece slides in from its own side, one after the other */
+.site .header.std-hide[data-folds] .fold-btn .bars .b path{animation:none}
+.site .header.std-hide[data-folds] .fold-btn .b:nth-child(2){--sx:14px}
+.site .header.std-hide[data-folds][data-folded] .fold-btn .b{animation:fold-slide .55s var(--fold-out) calc(.3s + var(--p) * .12s) both}
+.site .header.std-hide[data-folds][data-fold-open] .fold-btn .b{animation:fold-slide-2 .55s var(--fold-out) calc(var(--p) * .12s) both}
 /* the logo leaves */
 .site .header.std-hide[data-folds] >a{transition:translate .55s cubic-bezier(.2,.8,.2,1)}
 .site .header.std-hide[data-folds][data-folded] >a{translate:0 calc(-130 * var(--hu))}
@@ -83,5 +95,8 @@ html:has(.std-menu[data-menu]){overflow:hidden}
 [dir=rtl] .site .header.std-hide[data-folds][data-folded]:not([data-fold-open]) nav a{translate:-46px 0}
 }
 @media(prefers-reduced-motion:reduce){.site .header.std-hide[data-folds],.site .header.std-hide[data-folds] *,.site .header.std-hide[data-folds] .fold-btn *{transition:none!important;animation:none!important}}
+@keyframes fold-belt{to{transform:translateX(28px)}}
+@keyframes fold-slide{from{opacity:0;transform:translateX(var(--sx,-14px))}}
+@keyframes fold-slide-2{from{opacity:0;transform:translateX(var(--sx,-14px))}}
 @keyframes fold-piece{from{opacity:0;transform:translate(var(--px,0),var(--py,0)) rotate(50deg)}}
 @keyframes fold-piece-2{from{opacity:0;transform:translate(var(--px,0),var(--py,0)) rotate(50deg)}}
