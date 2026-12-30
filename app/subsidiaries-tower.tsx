@@ -4,6 +4,7 @@ import type {CSSProperties} from 'react';
 import * as THREE from 'three';
 import {Alexandria} from 'next/font/google';
 import type {Copy} from './copy';
+import {COMPANY_SITES} from './company-sites';
 import {LANDSCAPE} from './landscape';
 import {useLang} from './lang';
 import {createStage, turning} from './stage3d';
@@ -13,7 +14,8 @@ import './subsidiaries-tower.css';
   Subsidiaries page: the eight companies are thick 3D puzzle pieces in a stack.
   Scroll lifts them off one at a time, then they all come back and lock into one wall.
   Names and lines are the Figma text (lines: copy.ts); logos are public/assets/companies; colours are the
-  ones the footer uses. Without WebGL or with reduced motion it is a plain list.
+  ones the footer uses. Each company has a Visit button to its own site.
+  Without WebGL or with reduced motion it is a plain list.
 */
 const display = Alexandria({subsets: ['latin'], weight: '800', variable: '--font-tower', display: 'swap'});
 
@@ -107,7 +109,7 @@ async function printFace(co: Company, line: string, e: Cell, nameFont: string, t
 }
 
 export function SubsidiariesTower() {
-  const root = useRef<HTMLElement>(null), {t: {subsidiaries: {title, lines}}, ar, dir} = useLang();
+  const root = useRef<HTMLElement>(null), {t: {subsidiaries: {title, lines, visit}}, ar, dir} = useLang();
 
   useEffect(() => {
     const sec = root.current!, canvas = sec.querySelector('canvas')!;
@@ -234,6 +236,7 @@ export function SubsidiariesTower() {
               <span className="tw-chip"><img src={logoOf(c)} alt="" loading="lazy" /></span>
               <h2 className="tw-name" lang="en" dir="ltr">Connected {c.name}</h2>
               <p className="tw-line">{lines[c.name]}</p>
+              {COMPANY_SITES[c.name] && <a className="tw-visit" href={COMPANY_SITES[c.name]} target="_blank" rel="noopener noreferrer" aria-label={`${visit}: Connected ${c.name}`}>{visit}</a>}
             </li>
           ))}
         </ul>

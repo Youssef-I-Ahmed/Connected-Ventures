@@ -10,6 +10,9 @@
 .tw-name{margin:0;color:#15100e;font:800 clamp(24px,3.4vw,65px)/1.05 var(--font-tower),sans-serif;letter-spacing:-.03em;text-transform:uppercase;white-space:nowrap}
 .tw-line{margin:.95em 0 0;color:var(--c);font-size:clamp(14px,1.35vw,22px);font-weight:700;letter-spacing:.02em;line-height:1.35;text-transform:uppercase}
 .tw-chip{display:none}
+.tw-visit{display:inline-block;margin-top:22px;padding:11px 24px;border-radius:999px;background:var(--c);color:var(--ink);font-size:15px;font-weight:700;line-height:20px;white-space:nowrap;pointer-events:auto;transition:transform .2s cubic-bezier(.23,1,.32,1)}
+.tw-visit:active{transform:scale(.97)}
+@media (hover:hover) and (pointer:fine){.tw-visit:hover{transform:translateY(-2px)}}
 
 @media (max-width:760px){
   .tw{--tw-side:20px}
