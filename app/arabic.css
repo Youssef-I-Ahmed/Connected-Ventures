@@ -5,7 +5,7 @@ html[lang=ar] .site :not([lang=en],[lang=en] *){letter-spacing:0!important}
 
 /* header */
 .site .header.std-size>a{left:auto;inset-inline-start:calc(30 * var(--hu))}
-@media(max-width:767px){.site .header.std-menu>a{inset-inline-start:auto}.site .header.std-menu nav a{font-weight:700}}
+@media(max-width:767px){.site .header.std-menu>a{inset-inline-start:auto}.site .header.std-menu:not(.std-mini) nav a{font-weight:700}}
 
 /* home: on wide screens the building fills the right side of the photo, so the words stay over the sky */
 .hero-scroll .hs-stage{direction:ltr}

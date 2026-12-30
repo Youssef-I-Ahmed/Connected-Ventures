@@ -157,3 +157,18 @@ export function foldNav({host, nav, lang, mark}: Parts) {
     },
   };
 }
+
+/** Phones' small menu: a touch anywhere else puts it away, and that touch does nothing more (it must not follow a link lying under it). */
+export function tapAway(isOpen: () => boolean, inside: string, close: () => void) {
+  let at = -1e4;
+  const down = (e: PointerEvent) => {
+    at = -1e4;
+    if (!isOpen() || (e.target as Element).closest(inside)) return;
+    at = e.timeStamp;
+    close();
+  };
+  const click = (e: MouseEvent) => { if (e.timeStamp - at < 600) { e.preventDefault(); e.stopPropagation(); } at = -1e4; };
+  document.addEventListener('pointerdown', down);
+  document.addEventListener('click', click, true);
+  return () => { document.removeEventListener('pointerdown', down); document.removeEventListener('click', click, true); };
+}

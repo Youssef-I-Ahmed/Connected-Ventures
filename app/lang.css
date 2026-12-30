@@ -22,6 +22,22 @@
 .site .header .lang{--hm:min(100vw / 390,1.5px);position:absolute;z-index:2;inset-inline-start:calc(28 * var(--hm));top:calc(100vh - 78 * var(--hm));top:calc(100dvh - 78 * var(--hm));opacity:0;visibility:hidden;transition:opacity .35s,visibility .35s}
 .site .header[data-menu] .lang{opacity:1;visibility:visible}
 .lang a{height:calc(38 * var(--hm));padding:0 calc(20 * var(--hm));font-size:calc(15 * var(--hm));background:var(--brown);color:var(--paper)}
-.site .header.std-menu nav{padding-bottom:calc(100 * var(--hm))}
+.site .header.std-menu:not(.std-mini) nav{padding-bottom:calc(100 * var(--hm))}
 }
 @media(prefers-reduced-motion:reduce){.site .header .lang,.lang a{transition:none!important}}
+
+/* ===== Phones: the small menu (switch: smallMenu). A card under the round button, the language beside the button; the page stays in view.
+   The same on every site, from Connected Flow and Connected Identity: docs/SITE-STANDARDS.md in connectedgroup-web, section 4. ===== */
+@media (max-width: 767px) {
+  .site .header.std-menu.std-mini nav { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 0; position: absolute; z-index: 1; inset: auto; top: calc(66 * var(--hm) + 8px); inset-inline-end: calc(20 * var(--hm)); width: auto; min-width: 196px; height: auto; max-height: calc(100vh - 66 * var(--hm) - 28px); max-height: calc(100dvh - 66 * var(--hm) - 28px); margin: 0; padding: 12px; overflow-y: auto; overscroll-behavior: contain; border: 0; border-radius: 30px; background: #33201a; color: #fff; box-shadow: 0 0 0 1px rgb(235 230 225/.38); -webkit-backdrop-filter: none; backdrop-filter: none; opacity: 1; transform: none; clip-path: inset(0 0 100% 0 round 30px); visibility: hidden; transition: clip-path .45s cubic-bezier(.5,0,.2,1), visibility 0s .45s; }
+  .site .header.std-menu.std-mini nav.open { clip-path: inset(-1px round 30px); visibility: visible; transition: clip-path .6s cubic-bezier(.22,1,.36,1), visibility 0s; }
+  .site .header.std-menu.std-mini nav a { flex: none; display: flex; align-items: center; height: auto; min-height: 46px; margin: 0; padding: 0 20px; border: 0; border-radius: 999px; background: none; color: #fff; font-size: 15px; font-weight: 400; line-height: 1.2; letter-spacing: normal; text-transform: uppercase; text-decoration: none; white-space: nowrap; scale: none; opacity: 0; translate: 0 -46px; transition: translate .4s cubic-bezier(.22,1,.36,1), opacity .2s; }
+  .site .header.std-menu.std-mini nav.open a { opacity: 1; translate: 0 0; transition: translate .55s cubic-bezier(.22,1,.36,1) calc(var(--i, 0) * 30ms), opacity .3s calc(var(--i, 0) * 30ms); }
+  .site .header.std-menu.std-mini nav a[aria-current=page] { background: rgb(188 168 152/.34); color: #fff; }
+  .site .header.std-menu.std-mini nav a:active { background: rgb(255 255 255 / .14); }
+  .site .header.std-menu.std-mini nav a:focus-visible { outline: 2px solid #fff; outline-offset: -3px; }
+  .site .header.std-menu.std-mini .lang { --hm: inherit; display: flex; position: absolute; z-index: 2; inset: auto; top: calc(22 * var(--hm)); inset-inline-end: calc(64 * var(--hm) + 8px);  opacity: 0; visibility: hidden; scale: .4; transition: scale .35s cubic-bezier(.22,1,.36,1), opacity .2s, visibility 0s .35s; }
+  .site .header.std-menu.std-mini .lang a { align-items: center; justify-content: center; height: calc(44 * var(--hm)); padding: 0 20px; border: 0; border-radius: 999px; background: #33201a; color: #fff; box-shadow: 0 0 0 1px rgb(235 230 225/.38); -webkit-backdrop-filter: none; backdrop-filter: none; font-size: 14px; font-weight: 500; line-height: 1; white-space: nowrap; }
+  .site .header.std-menu.std-mini[data-menu] .lang { opacity: 1; visibility: visible; scale: 1; transition: scale .5s cubic-bezier(.22,1,.36,1), opacity .3s, visibility 0s; }
+}
+@media (prefers-reduced-motion: reduce) { .site .header.std-menu.std-mini nav, .site .header.std-menu.std-mini nav a, .site .header.std-menu.std-mini .lang { transition: none !important; } }
