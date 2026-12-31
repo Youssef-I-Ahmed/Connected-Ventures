@@ -27,7 +27,7 @@ const en = {
     vision: ['Vision', about('To make successful')] as Pair,
   },
   subsidiaries: {
-    title: 'Subsidiaries',
+    title: 'Subsidiaries', visit: 'Visit site',
     lines: {
       Capital: 'Funding Access & Financial Solutions',
       Conversions: 'Customer Acquisition & Conversion',
@@ -79,9 +79,15 @@ const en = {
     title: 'Let’s CONNECT!', address: 'Al Khibeesi, Al Shallah street, Al Ain, Abu Dhabi UAE',
     name: 'Full Name', phone: 'Phone Number', email: 'Email', company: 'Company / Organization',
     interest: 'What are you interested in?', inquiry: 'Tell us more about your inquiry…', send: 'Send Message',
-    // the email that opens for the visitor
-    subject: 'Connected Ventures inquiry', mailInterest: 'Interest', mailInquiry: 'Inquiry',
-    sent: 'Review and send the inquiry in your email application.',
+    // the alert that says how it went (form-alert.tsx)
+    alerts: {
+      check: 'Almost there',
+      sending: ['Sending…', 'Your message is on its way.'],
+      sent: ['Message sent', 'Thank you for reaching out. We will get back to you soon.'],
+      failed: ['Message not sent', 'Something went wrong. Please try again or email us at'],
+      close: 'Close',
+    },
+    errors: {name: 'Please add your name', email: 'Please add your email', format: 'Please check this email, e.g. name@example.com', and: '. '},
   },
   footer: {
     tag: 'CONNECTIONS THAT EMPOWER.', group: 'Part of ', companies: 'Sister Companies', support: 'Support', connect: 'Connect',
@@ -107,7 +113,7 @@ const ar: Copy = {
     vision: ['الرؤية', 'أن نجعل امتلاك عمل ناجح أقرب منالًا، من خلال ربط الطموح بالخبرات والموارد والفرص المناسبة.'],
   },
   subsidiaries: {
-    title: 'الشركات التابعة',
+    title: 'الشركات التابعة', visit: 'زيارة الموقع',
     lines: {
       Capital: 'الوصول إلى التمويل والحلول المالية',
       Conversions: 'اكتساب العملاء وتحويلهم',
@@ -165,8 +171,14 @@ const ar: Copy = {
     title: 'لنتواصل!', address: 'الخبيصي، شارع الشلّة، العين، أبوظبي، الإمارات العربية المتحدة',
     name: 'الاسم بالكامل', phone: 'رقم الهاتف', email: 'البريد الإلكتروني', company: 'الشركة / المؤسسة',
     interest: 'ما الذي يهمك؟', inquiry: 'أخبرنا المزيد عن استفسارك…', send: 'إرسال الرسالة',
-    subject: 'استفسار إلى Connected Ventures', mailInterest: 'الاهتمام', mailInquiry: 'الاستفسار',
-    sent: 'راجع رسالتك وأرسلها من تطبيق البريد الإلكتروني لديك.',
+    alerts: {
+      check: 'راجع بياناتك من فضلك',
+      sending: ['جارٍ الإرسال…', 'لحظات وتصل رسالتك.'],
+      sent: ['تم إرسال رسالتك', 'شكرًا لتواصلك، سنرد عليك في أقرب وقت.'],
+      failed: ['لم يتم الإرسال', 'حدث خطأ ما. حاول مرة أخرى أو راسلنا على'],
+      close: 'إغلاق',
+    },
+    errors: {name: 'من فضلك اكتب اسمك', email: 'من فضلك اكتب بريدك الإلكتروني', format: 'راجع البريد الإلكتروني، مثال: name@example.com', and: '، '},
   },
   footer: {
     tag: 'روابط تمنحك القوة.', group: 'جزء من ', companies: 'الشركات الشقيقة', support: 'الدعم', connect: 'تواصل معنا',

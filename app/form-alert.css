@@ -1,0 +1,29 @@
+/* The contact form's alert (FormAlert.tsx): one calm card in the site's own colours for every state.
+   The icon and the words say which one it is, not a red or a green box. */
+.form-alert {
+  --fa-bg: #33201a; --fa-text: #ebe6e1; --fa-line: #a06a47; --fa-mark: #d59a72; /* card, words, side line, icon */
+  position: fixed; z-index: 900; inset-inline-start: 50%; bottom: 28px; box-sizing: border-box; width: min(440px, calc(100vw - 32px));
+  display: flex; align-items: flex-start; gap: 14px; padding: 16px; padding-inline-start: 18px; border-radius: 14px; text-align: start;
+  background: var(--fa-bg); color: var(--fa-text); border: 1px solid color-mix(in srgb, var(--fa-line) 40%, transparent);
+  box-shadow: 0 18px 50px rgb(0 0 0 / .28); font-family: inherit;
+  opacity: 0; visibility: hidden; transform: translate(-50%, 24px);
+  transition: opacity .35s, transform .45s cubic-bezier(.2, .8, .2, 1), visibility 0s .45s;
+}
+[dir="rtl"] .form-alert { transform: translate(50%, 24px); font-family: inherit; }
+.form-alert.is-on, [dir="rtl"] .form-alert.is-on { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition-delay: 0s; }
+[dir="rtl"] .form-alert.is-on { transform: translate(50%, 0); }
+.form-alert[data-kind="failed"] { --fa-line: #bca898; --fa-mark: #dccabd; }
+.form-alert::before { content: ""; position: absolute; inset-inline-start: 0; top: 14px; bottom: 14px; width: 3px; border-radius: 3px; background: var(--fa-line); }
+.form-alert-icon { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--fa-mark) 17%, transparent); color: var(--fa-mark); }
+.form-alert svg { display: block; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.form-alert-icon i { width: 16px; height: 16px; box-sizing: border-box; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--fa-mark) 30%, transparent); border-top-color: var(--fa-mark); animation: form-alert-spin .8s linear infinite; }
+.form-alert-body { flex: 1; min-width: 0; padding-top: 1px; }
+.form-alert-body b { display: block; margin: 0; font-size: 15px; font-weight: 600; line-height: 1.35; color: #fff; }
+.form-alert-body p { margin: 3px 0 0; font-size: 13.5px; font-weight: 400; line-height: 1.5; color: color-mix(in srgb, var(--fa-text) 80%, transparent); text-transform: none; }
+.form-alert-body a { color: #fff; text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
+.form-alert .form-alert-close { flex: none; display: grid; place-items: center; width: 28px; height: 28px; margin: 0; padding: 0; border: 0; border-radius: 8px; background: none; color: color-mix(in srgb, var(--fa-text) 70%, transparent); cursor: pointer; transition: background .2s, color .2s; }
+.form-alert .form-alert-close:is(:hover, :focus-visible) { background: rgb(255 255 255 / .1); color: #fff; }
+.form-alert-close svg { width: 15px; height: 15px; stroke-width: 2; }
+@keyframes form-alert-spin { to { transform: rotate(360deg); } }
+@media (max-width: 600px) { .form-alert { bottom: calc(16px + env(safe-area-inset-bottom)); } }
+@media (prefers-reduced-motion: reduce) { .form-alert { transition: none; } .form-alert-icon i { animation-duration: 2.4s; } }

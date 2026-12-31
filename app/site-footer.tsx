@@ -3,6 +3,7 @@ import Link from 'next/link';
 import {useEffect, useRef} from 'react';
 import type {CSSProperties, ReactNode} from 'react';
 import {Alexandria, Inter} from 'next/font/google';
+import {COMPANY_SITES} from './company-sites';
 import {useLang} from './lang';
 import {STANDARD} from './standard';
 import './site-footer.css';
@@ -29,7 +30,7 @@ const SOCIAL: {name: string; href: string; icon: ReactNode}[] = [
 
 const WORD = 'CONNECTED VENTURES';
 const TONES = ['#8a7b74', '#33201a']; // the logo's two browns: solid at rest, second tone on hover
-const CYCLE = 8, SWEEP = 3, NAME = .45; // seconds, standards section 9
+const CYCLE = 8, SWEEP = 3; // seconds, standards section 9
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 
 /** One edge of a piece with a round knob, like the ones in the logo. s: 1 out, -1 in, 0 flat. */
@@ -55,7 +56,6 @@ function startWordmark(footer: HTMLElement) {
   const label = box.querySelector<HTMLElement>('p')!;
   const canvas = box.querySelector('canvas')!;
   const g = canvas.getContext('2d')!;
-  const names = Array.from(footer.querySelectorAll<HTMLElement>('.ft-companies a'));
   const touch = matchMedia('(hover: none)').matches;
   let pieces: Piece[] = [], whole: HTMLCanvasElement | null = null;
   let D = 1, W = 0, H = 0, pad = 0, raf = 0, last = 0, started = 0, visible = false, dead = false;
@@ -131,8 +131,6 @@ function startWordmark(footer: HTMLElement) {
       on = t < SWEEP;
       x = pad + W * (t / SWEEP * 1.1 - .05);
       y = pad + H * (.5 + .25 * Math.sin(t * 5));
-      const lit = t < SWEEP ? -1 : Math.floor((t - SWEEP) / NAME);
-      names.forEach((el, i) => el.classList.toggle('is-lit', i === lit));
       busy = true;
     }
     const reach = Math.max(H * 1.15, 40);
@@ -243,7 +241,7 @@ export function SiteFooter() {
           </div>
           <div className="ft-col ft-companies">
             <h3>{footer.companies}</h3>
-            <ul>{COMPANIES.map(([name, color]) => <li key={name}><Link href={to('/subsidiaries')} lang="en" dir="ltr" data-text={`Connected ${name}`} style={{'--c': color} as CSSProperties}><span>Connected {name}</span></Link></li>)}</ul>
+            <ul>{COMPANIES.map(([name, color]) => <li key={name}><a href={COMPANY_SITES[name]} target="_blank" rel="noopener noreferrer" lang="en" dir="ltr" data-text={`Connected ${name}`} style={{'--c': color} as CSSProperties}><span>Connected {name}</span></a></li>)}</ul>
           </div>
           <div className="ft-col">
             <h3>{footer.support}</h3>

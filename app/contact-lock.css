@@ -16,14 +16,17 @@
 .ct li span{text-wrap:balance}
 
 .ct-b .ct-in{display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,3.6svh,38px) 34px;padding-block:130px 60px;padding-inline:max(200px,20%) 9%}
-.ct-f{display:block;min-width:0}
+.ct-f{position:relative;min-width:0}.ct-f label{display:block}
 .ct-f.is-wide,.ct-send{grid-column:1/-1}
 .ct-f span{display:block;font-size:14px;font-weight:700;line-height:1.35}
 .ct .ct-f :is(input,textarea){display:block;width:100%;min-height:0;margin:0;padding:9px 0 10px;border:0;border-bottom:1.5px solid #33201a80;border-radius:0;background:none;color:inherit;font-size:18px;line-height:1.4;resize:none;outline:0;transition:border-color .2s,box-shadow .2s}
 .ct .ct-f :is(input,textarea):focus{border-color:#a06a47;box-shadow:0 1.5px 0 #a06a47}
 .ct .ct-f input:-webkit-autofill{-webkit-text-fill-color:var(--brown);transition:background-color 99999s}
+/* a field that needs another look: a clay line and a short note in the gap under it, so nothing moves */
+.ct .ct-f [aria-invalid]{border-color:#a4552b;box-shadow:0 1.5px 0 #a4552b}
+.ct-f p{position:absolute;inset-inline-start:0;top:calc(100% + 3px);margin:0;font-size:12.5px;line-height:1.35;color:#8f4520;white-space:nowrap}
+.ct-trap{position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none}
 .ct-send{display:flex;align-items:center;justify-content:flex-end;gap:20px}
-.ct-send p{margin:0;font-size:14px;line-height:1.4;color:#5b4a43}
 .ct-send button{flex:none;border:0;border-radius:999px;padding:16px 34px;background:var(--brown);color:var(--paper);font-size:16px;font-weight:700;transition:transform .2s cubic-bezier(.23,1,.32,1),background .2s}
 .ct-send button:active{transform:scale(.97)}
 @media (hover:hover) and (pointer:fine){.ct li a:hover svg{transform:scale(1.2)}.ct-send button:hover{background:#a06a47}}

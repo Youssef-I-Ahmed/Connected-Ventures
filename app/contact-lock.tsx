@@ -2,13 +2,16 @@
 import {useEffect, useRef, useState} from 'react';
 import type {FormEvent, ReactNode} from 'react';
 import {useLang} from './lang';
+import FormAlert from './form-alert';
+import type {FormAlertState} from './form-alert';
 import {edge} from './site-footer';
 import './contact-lock.css';
+import './form-alert.css';
 
 /*
   Connect page: two halves that lock into each other. On the click, puzzle pieces fall into the
   brown half and build a wall with six gaps, one per form field. An answer sends a copper piece
-  from the form into its gap; sending lights the whole wall. Hover or tap a piece and it jumps.
+  from the form into its gap; a sent message lights the whole wall. app/api/contact sends it. Hover or tap a piece and it jumps.
   Reduced motion shows the finished wall, and answers simply appear in their gaps.
 */
 const EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL || 'connect@connected.group';
@@ -162,19 +165,22 @@ function startWall(half: HTMLElement, fields: (HTMLInputElement | HTMLTextAreaEl
   };
 }
 
-function Field({label, wide, children}: {label: string; wide?: boolean; children: ReactNode}) {
-  return <label className={'ct-f' + (wide ? ' is-wide' : '')}><span>{label}</span>{children}</label>;
+type Errors = {name?: string; email?: string};
+
+function Field({label, wide, error, errorId, children}: {label: string; wide?: boolean; error?: string; errorId?: string; children: ReactNode}) {
+  return <div className={'ct-f' + (wide ? ' is-wide' : '')}><label><span>{label}</span>{children}</label>{error && <p id={errorId}>{error}</p>}</div>;
 }
 
 export function ContactLock() {
   const root = useRef<HTMLElement>(null), play = useRef<(sent: boolean) => void>(() => {});
-  const [status, setStatus] = useState('');
-  const {t: {contact: copy}, ar} = useLang();
+  const [alert, setAlert] = useState<FormAlertState | null>(null), [errors, setErrors] = useState<Errors>({});
+  const busy = useRef(false), clear = useRef(0);
+  const {t: {contact: copy}, lang, ar} = useLang();
 
   useEffect(() => {
     const sec = root.current!, halves = Array.from(sec.querySelectorAll<HTMLElement>('.ct-half'));
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const wall = startWall(halves[0], Array.from(sec.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input,textarea')), calm);
+    const wall = startWall(halves[0], Array.from(sec.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('.ct-f :is(input,textarea)')), calm);
     let timer = 0;
     const shape = () => halves.forEach((half, i) => {
       const w = half.clientWidth, h = half.clientHeight, wide = !stacked(half), s = i ? -1 : 1;
@@ -193,15 +199,42 @@ export function ContactLock() {
     return () => { clearTimeout(timer); ro.disconnect(); wall.stop(); };
   }, [ar]);
 
-  function submit(e: FormEvent<HTMLFormElement>) {
+  useEffect(() => () => clearTimeout(clear.current), []);
+
+  const read = (form: HTMLFormElement) => Object.fromEntries(new FormData(form)) as Record<string, string>;
+  function check({name, email}: Record<string, string>): Errors {
+    const mail = email.trim(), right = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail);
+    return {name: name.trim() ? undefined : copy.errors.name, email: right ? undefined : mail ? copy.errors.format : copy.errors.email};
+  }
+  // a marked field lets go as soon as it is right
+  function input(e: FormEvent<HTMLFormElement>) {
+    if (!errors.name && !errors.email) return;
+    const now = check(read(e.currentTarget));
+    setErrors({name: errors.name && now.name, email: errors.email && now.email});
+  }
+
+  async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const body = Array.from(new FormData(e.currentTarget)).filter(([, v]) => v).map(([k, v]) => k + ': ' + v).join('\n');
-    play.current(true);
-    // the halves lock first, then the visitor's email app opens
-    setTimeout(() => {
-      window.location.href = 'mailto:' + EMAIL + '?subject=' + encodeURIComponent(copy.subject) + '&body=' + encodeURIComponent(body);
-      setStatus(copy.sent);
-    }, 1500);
+    if (busy.current) return;
+    const form = e.currentTarget, data = read(form), wrong = check(data), {alerts} = copy;
+    setErrors(wrong);
+    if (wrong.name || wrong.email) {
+      setAlert({kind: 'check', title: alerts.check, text: [wrong.name, wrong.email].filter(Boolean).join(copy.errors.and) + '.'});
+      form.querySelector<HTMLInputElement>(`[name="${wrong.name ? 'name' : 'email'}"]`)!.focus();
+      return;
+    }
+    busy.current = true;
+    setAlert({kind: 'sending', title: alerts.sending[0], text: alerts.sending[1]});
+    try {
+      const r = await fetch('/api/contact', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({...data, lang})});
+      if (!r.ok) throw new Error(String(r.status));
+      play.current(true); // the halves lock and the wall lights up with the answers in it, then the form empties
+      setAlert({kind: 'sent', title: alerts.sent[0], text: alerts.sent[1]});
+      clear.current = window.setTimeout(() => { form.reset(); busy.current = false; }, 3500);
+    } catch {
+      setAlert({kind: 'failed', title: alerts.failed[0], text: alerts.failed[1], email: EMAIL});
+      busy.current = false;
+    }
   }
 
   return (
@@ -216,15 +249,18 @@ export function ContactLock() {
       </div>
       <div className="ct-half ct-b">
         <svg aria-hidden="true"><path /></svg>
-        <form className="ct-in" onSubmit={submit}>
-          <Field label={copy.name}><input name={copy.name} autoComplete="name" required /></Field>
-          <Field label={copy.phone}><input name={copy.phone} type="tel" dir={ar ? 'ltr' : undefined} autoComplete="tel" /></Field>
-          <Field label={copy.email}><input name={copy.email} type="email" dir={ar ? 'ltr' : undefined} autoComplete="email" required /></Field>
-          <Field label={copy.company}><input name={copy.company} autoComplete="organization" /></Field>
-          <Field label={copy.interest} wide><input name={copy.mailInterest} autoComplete="off" /></Field>
-          <Field label={copy.inquiry} wide><textarea name={copy.mailInquiry} rows={2} autoComplete="off" /></Field>
-          <div className="ct-send"><p role="status">{status}</p><button type="submit">{copy.send}</button></div>
+        <form className="ct-in" noValidate onSubmit={submit} onInput={input}>
+          <Field label={copy.name} error={errors.name} errorId="ct-name-error"><input name="name" autoComplete="name" required maxLength={200} aria-invalid={errors.name ? true : undefined} aria-describedby={errors.name && 'ct-name-error'} /></Field>
+          <Field label={copy.phone}><input name="phone" type="tel" dir={ar ? 'ltr' : undefined} autoComplete="tel" maxLength={60} /></Field>
+          <Field label={copy.email} error={errors.email} errorId="ct-email-error"><input name="email" type="email" dir={ar ? 'ltr' : undefined} autoComplete="email" required maxLength={200} aria-invalid={errors.email ? true : undefined} aria-describedby={errors.email && 'ct-email-error'} /></Field>
+          <Field label={copy.company}><input name="company" autoComplete="organization" maxLength={200} /></Field>
+          <Field label={copy.interest} wide><input name="interest" autoComplete="off" maxLength={300} /></Field>
+          <Field label={copy.inquiry} wide><textarea name="inquiry" rows={2} autoComplete="off" maxLength={5000} /></Field>
+          <div className="ct-send"><button type="submit" disabled={alert?.kind === 'sending'}>{copy.send}</button></div>
+          {/* for robots only: people never see it, and a message that fills it is dropped */}
+          <div className="ct-trap" aria-hidden="true"><input name="website" tabIndex={-1} autoComplete="off" /></div>
         </form>
+        <FormAlert alert={alert} onClose={() => setAlert(null)} closeLabel={copy.alerts.close} />
       </div>
     </section>
   );
