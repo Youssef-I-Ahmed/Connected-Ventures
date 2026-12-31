@@ -6,6 +6,7 @@ export const STANDARD = {
   navHide: true, // logo and nav stay with you: they leave on scroll down and are back on any scroll up. false = left at the top of the page
   foldMark: 'lines' as 'lines' | 'bars' | 'left' | 'logo', // what the menu button shows: 'lines' = a menu icon of three lines, belts of locked puzzle pieces running for as long as it is open (as the waves run on Connected Flow); 'bars' = a menu icon of three stripes, long puzzle pieces; 'left' = the left side of the logo, its ring of pieces; 'logo' = the whole logo
   navFold: true, // from 768px up: past the top the header folds into one round button in the corner, the pages pour out of it. false = navHide there too
+  iphoneLight: true, // iPhones only: the 3D is drawn with 2 points for each of the screen's own from the start, with the desktop's shadow size. false = as on every other phone, 3 and down to 2 when frames come late
   fullMenu: true, // phones: round burger that turns into an X, menu over the whole screen. false = "Menu" button and small card
   smallMenu: true, // the phone menu is a small card that drops out under the round button, with the language beside the button and the page still in view, as on Connected Flow and Connected Identity. false = the menu over the whole screen (fullMenu)
   menuStays: true, // phones: on scroll only the logo leaves, the menu button stays in its corner on every page. false = both leave
@@ -17,5 +18,7 @@ export const STANDARD = {
 
 /** Seconds from one play to the next. Touch screens have no hover, so there every effect runs by itself, and all of them share EVERY_TOUCH. */
 export const EVERY_TOUCH = 3, EVERY_MOUSE = 8;
+/** Every browser on an iPhone runs on Safari's engine, so all of them count. */
+export const iphoneLight = () => STANDARD.iphoneLight && /iP(hone|od)/.test(navigator.userAgent);
 export const noHover = () => matchMedia('(hover: none)').matches;
 export const every = () => noHover() ? EVERY_TOUCH : EVERY_MOUSE;
