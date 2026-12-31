@@ -2,12 +2,13 @@
 import {useEffect, useRef} from 'react';
 import {useLang} from './lang';
 import {liftInTurn} from './lift';
+import {scenes, topOf} from './one-scroll';
 import {piecePath} from './puzzle';
 import './empower-chat.css';
 
 // Services page, "Who do we empower, you ask?": the question is a dark bubble and the
 // three answers come in under it, each one a puzzle piece locking into the one above.
-// The one under the mouse lifts out, and every 8 seconds one does it by itself (lift.ts).
+// The one under the mouse lifts out, and every few seconds one does it by itself (lift.ts).
 // Without JS or with reduced motion everything is simply there.
 export function EmpowerChat({title, items}: {title: string; items: string[][]}) {
   const root = useRef<HTMLDivElement>(null), {ar} = useLang();
@@ -45,7 +46,14 @@ export function EmpowerChat({title, items}: {title: string; items: string[][]}) 
       bubbles.forEach(b => seen!.observe(b));
     }
     const lift = liftInTurn(talk, bubbles, b => b.classList.contains('is-in'));
-    return () => { lift.stop(); size.disconnect(); seen?.disconnect(); talk.classList.remove('is-animated'); };
+    // a screenful at a time, from the question to the end of the last answer; a short rest is seen on the way to the footer
+    const sec = talk.parentElement!, noScenes = scenes(sec, () => {
+      if (!talk.classList.contains('is-animated')) return [];
+      const top = topOf(sec), end = Math.max(top, top + sec.offsetHeight - innerHeight), out = [{y: top, t: 1}];
+      for (let y = top; end - y > innerHeight * .2;) out.push({y: y = Math.min(end, y + innerHeight * .8), t: .8});
+      return out;
+    });
+    return () => { noScenes(); lift.stop(); size.disconnect(); seen?.disconnect(); talk.classList.remove('is-animated'); };
   }, [ar]);
 
   return (

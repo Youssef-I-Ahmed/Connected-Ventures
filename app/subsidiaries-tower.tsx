@@ -7,6 +7,8 @@ import type {Copy} from './copy';
 import {COMPANY_SITES} from './company-sites';
 import {LANDSCAPE} from './landscape';
 import {useLang} from './lang';
+import {placeOf, scenes} from './one-scroll';
+import {STANDARD} from './standard';
 import {createStage, turning} from './stage3d';
 import './subsidiaries-tower.css';
 
@@ -130,7 +132,7 @@ export function SubsidiariesTower() {
 
     const landscape = matchMedia(LANDSCAPE), isPhone = () => innerWidth <= 760 && !landscape.matches;
     let phone = isPhone(), cells: Cell[] = [], meshes: THREE.Mesh[] = [], build = 0;
-    let dead = false, raf = 0, cur = -1;
+    let dead = false, raf = 0, cur = -1, words = 0; // words: where the text ends on a phone, share of the screen
     const mouse = {x: 0, y: 0}, tilt = {x: 0, y: 0};
     const E = new THREE.Euler(), focus = new THREE.Quaternion(), wall = new THREE.Quaternion(), q = new THREE.Quaternion();
     const lying = new THREE.Quaternion().setFromEuler(new THREE.Euler(-1.06, 0, .62 * dir));
@@ -173,8 +175,9 @@ export function SubsidiariesTower() {
       items.forEach((el, i) => el.classList.toggle('is-on', i === active && join < .12));
       if (!meshes.length || !sec.classList.contains('is-ready')) return;
       const vh = 20 * Math.tan(camera.fov * Math.PI / 360), vw = vh * camera.aspect;
-      const fx = phone ? 0 : vw * .21 * dir, fy = phone ? -vh * .06 : vh * .05;           // where the lifted piece floats
-      const big = phone ? vw * .62 : Math.min(vh * .44, vw * .27), low = big * .8;   // piece size: lifted, in the stack
+      const big = phone ? Math.min(vw * .5, vh * .24) : Math.min(vh * .4, vw * .25), low = big * .8;   // piece size: lifted, in the stack
+      const fx = phone ? 0 : vw * .21 * dir, fy = phone ? vh * (.48 - words) - big * .86 : vh * .05; // where the lifted piece floats: on a phone its top knob stays under the words
+      const aside = phone && STANDARD.sideExit;
       const side = landscape.matches; // a phone held sideways: the wall locks beside the title, not under it
       const cell = phone ? Math.min(vw * .46, vh * .175) : side ? Math.min(vw * .145, vh * .4) : Math.min(vw * .215, vh * .3); // piece size in the wall
       const cols = phone ? 2 : 4, rows = phone ? 4 : 2;
@@ -182,11 +185,12 @@ export function SubsidiariesTower() {
       E.set(tilt.y * .05, tilt.x * .07, 0); wall.setFromEuler(E);
       meshes.forEach((m, i) => {
         const d = i - k, u = soft(join * 1.7 - (last - i) * .1), t = soft(Math.abs(d));
-        let y: number, z: number, s: number;
+        let x = fx, y: number, z: number, s: number;
         if (d >= 0) { y = mix(fy, fy - big * .74, t) - Math.max(0, d - 1) * big * .17; z = mix(.9, 0, t); s = mix(big, low, t); q.slerpQuaternions(focus, lying, t); }
+        else if (aside) { x = mix(fx, -(vw * .5 + big * 1.3) * dir, t); y = fy; z = mix(.9, 1.2, t); s = big; q.slerpQuaternions(focus, lying, t * .4); }
         else { y = mix(fy, vh * .5 + big * 1.1, t); z = mix(.9, 1.6, t); s = big; q.slerpQuaternions(focus, lying, t * .8); }
         const c = cells[i], wx = (c.i - (cols - 1) / 2) * cell + (side ? vw * .185 * dir : 0), wy = ((rows - 1) / 2 - c.j) * cell - (side ? 0 : vh * .055);
-        m.position.set(mix(fx, wx, u), mix(y, wy, u), mix(z, 0, u) + Math.sin(u * Math.PI) * .9);
+        m.position.set(mix(x, wx, u), mix(y, wy, u), mix(z, 0, u) + Math.sin(u * Math.PI) * .9);
         m.quaternion.copy(q).slerp(wall, u); m.scale.setScalar(mix(s, cell, u));
       });
       renderer.render(scene, camera);
@@ -209,7 +213,7 @@ export function SubsidiariesTower() {
     const resize = () => {
       if (isPhone() !== phone) { make(); return; }
       const w = canvas.clientWidth, h = canvas.clientHeight;
-      renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); kick();
+      renderer.setSize(w, h, false); words = (sec.querySelector<HTMLElement>('.tw-list')!.offsetTop + Math.max(...items.map(el => el.offsetHeight))) / h; camera.aspect = w / h; camera.updateProjectionMatrix(); kick();
     };
     const move = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse' || sec.getBoundingClientRect().bottom < 0) return;
@@ -219,8 +223,10 @@ export function SubsidiariesTower() {
     make().catch(() => { if (!dead) sec.classList.add('is-flat'); });
     const ro = new ResizeObserver(resize); ro.observe(canvas);
     addEventListener('scroll', kick, {passive: true}); addEventListener('pointermove', move, {passive: true}); kick();
+    // a stop for each company, then the wall
+    const noScenes = scenes(sec, () => sec.classList.contains('is-flat') ? [] : [...COMPANIES.map((_, i) => ({y: placeOf(sec, i / (N + 1.1)), t: 1})), {y: placeOf(sec, 1), t: 1.5}]);
     return () => {
-      dead = true; cancelAnimationFrame(raf); ro.disconnect(); clear();
+      noScenes(); dead = true; cancelAnimationFrame(raf); ro.disconnect(); clear();
       removeEventListener('scroll', kick); removeEventListener('pointermove', move); view3d.dispose();
     };
   }, [lines, ar, dir]);

@@ -1,14 +1,15 @@
+import {every} from './standard';
+
 /*
   One puzzle piece at a time comes out of its place and drops back in.
   - Mouse: the piece under the pointer comes out and stays out until the pointer leaves.
-  - On its own: every EVERY seconds the next piece on the screen does it, on touch screens too.
+  - On its own: every so many seconds (every() in standard.ts) the next piece on the screen does it, on touch screens too.
   This only sets .is-up; the css of each section says what "out" looks like. Nothing runs while the
   section is off the screen or the tab is hidden, and reduced motion gets none of it.
 */
-export const EVERY = 8; // seconds from one lift to the next
 export const OUT = 1.9; // seconds a piece takes to come out and wait there
 
-/** `ready`: may this piece move now? `restart` starts the EVERY seconds again. */
+/** `ready`: may this piece move now? `restart` starts the wait again. */
 export function liftInTurn(section: HTMLElement, pieces: HTMLElement[], ready: (piece: HTMLElement) => boolean) {
   const calm = matchMedia('(prefers-reduced-motion: reduce)'), off = new AbortController();
   let timer = 0, last = -1, seen = false, hovered: HTMLElement | null = null;
@@ -27,11 +28,11 @@ export function liftInTurn(section: HTMLElement, pieces: HTMLElement[], ready: (
   };
   const beat = () => {
     show(next());
-    timer = window.setTimeout(() => { show(null); timer = window.setTimeout(beat, (EVERY - OUT) * 1000); }, OUT * 1000);
+    timer = window.setTimeout(() => { show(null); timer = window.setTimeout(beat, (every() - OUT) * 1000); }, OUT * 1000);
   };
   const restart = () => {
     clearTimeout(timer); show(hovered);
-    if (seen && !hovered && !calm.matches && !document.hidden) timer = window.setTimeout(beat, EVERY * 1000);
+    if (seen && !hovered && !calm.matches && !document.hidden) timer = window.setTimeout(beat, every() * 1000);
   };
 
   const io = new IntersectionObserver(es => { seen = es[es.length - 1].isIntersecting; restart(); });

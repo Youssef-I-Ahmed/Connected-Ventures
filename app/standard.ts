@@ -8,6 +8,14 @@ export const STANDARD = {
   navFold: true, // from 768px up: past the top the header folds into one round button in the corner, the pages pour out of it. false = navHide there too
   fullMenu: true, // phones: round burger that turns into an X, menu over the whole screen. false = "Menu" button and small card
   smallMenu: true, // the phone menu is a small card that drops out under the round button, with the language beside the button and the page still in view, as on Connected Flow and Connected Identity. false = the menu over the whole screen (fullMenu)
-  menuIcon: true, // the phone's menu button shows the same moving icon as the desktop's (it plays every 8s) and turns into the X when open. false = three plain lines
+  menuStays: true, // phones: on scroll only the logo leaves, the menu button stays in its corner on every page. false = both leave
+  oneScroll: true, // one scroll, swipe or arrow press = one scene, on every page with pinned scenes (app/one-scroll.ts). false = free scrolling
+  sideExit: true, // phones, Subsidiaries: the piece that leaves goes out sideways, clear of the words. false = up, across them
+  menuIcon: true, // the phone's menu button shows the same moving icon as the desktop's (it plays by itself, see EVERY_TOUCH) and turns into the X when open. false = three plain lines
   footerWord: true, // the big footer name is close to Connected Group's letter size, up to 96% of the screen. false = as wide as it
 };
+
+/** Seconds from one play to the next. Touch screens have no hover, so there every effect runs by itself, and all of them share EVERY_TOUCH. */
+export const EVERY_TOUCH = 3, EVERY_MOUSE = 8;
+export const noHover = () => matchMedia('(hover: none)').matches;
+export const every = () => noHover() ? EVERY_TOUCH : EVERY_MOUSE;

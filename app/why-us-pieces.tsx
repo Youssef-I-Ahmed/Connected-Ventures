@@ -3,6 +3,7 @@ import {useEffect, useRef} from 'react';
 import type {ReactNode} from 'react';
 import * as THREE from 'three';
 import {useLang} from './lang';
+import {placeOf, scenes} from './one-scroll';
 import {createStage, turning} from './stage3d';
 import './why-us-pieces.css';
 
@@ -249,8 +250,10 @@ function Stage({acts, items, className, children}: {acts: Act[]; items: Item[]; 
     const ro = new ResizeObserver(resize); ro.observe(slot); ro.observe(stick);
     view3d.ready(scene, camera).then(() => { if (!gone) { ready = true; draw(Math.max(0, cur)); kick(); } });
     addEventListener('scroll', kick, {passive: true}); addEventListener('pointermove', move, {passive: true});
+    // one stop for each arrangement, while it is locked
+    const noScenes = scenes(sec, () => calm ? [] : built.map((_, i) => ({y: placeOf(sec, i === n - 1 ? 1 : (i + .5) / n), t: 1.4})));
     return () => {
-      gone = true; cancelAnimationFrame(raf); ro.disconnect(); removeEventListener('scroll', kick); removeEventListener('pointermove', move);
+      noScenes(); gone = true; cancelAnimationFrame(raf); ro.disconnect(); removeEventListener('scroll', kick); removeEventListener('pointermove', move);
       shapes.dispose(); pieces.forEach(({face, rim}) => { face.dispose(); rim.dispose(); });
       [slab, rims, haze, line].forEach(x => x.dispose()); view3d.dispose();
     };

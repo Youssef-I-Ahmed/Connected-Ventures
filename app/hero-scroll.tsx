@@ -5,6 +5,7 @@ import {useEffect, useRef} from 'react';
 import {landscapeScene, portraitScene, PORTRAIT} from './hero-assembly-art';
 import {HeroHeadline, prepareHeroHeadline} from './hero-headline';
 import {createFloat, FLOAT} from './hero-float';
+import {placeOf, scenes} from './one-scroll';
 import {useLang} from './lang';
 import './hero-scroll.css';
 
@@ -303,7 +304,9 @@ export function HeroScroll() {
       window.addEventListener('scroll', schedule, {passive: true});
       window.addEventListener('resize', schedule, {passive: true});
       schedule();
+      const noScenes = scenes(section!, () => active ? [{y: placeOf(section!, 1, sceneElement!.clientHeight), t: 2.4}] : []); // the building whole
       resetScene = () => {
+        noScenes();
         observer.disconnect();
         section!.removeEventListener('pointermove', follow);
         section!.removeEventListener('pointerleave', release);

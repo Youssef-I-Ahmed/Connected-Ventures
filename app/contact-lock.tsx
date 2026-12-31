@@ -4,6 +4,7 @@ import type {FormEvent, ReactNode} from 'react';
 import {useLang} from './lang';
 import FormAlert from './form-alert';
 import type {FormAlertState} from './form-alert';
+import {EVERY_TOUCH, noHover} from './standard';
 import {edge} from './site-footer';
 import './contact-lock.css';
 import './form-alert.css';
@@ -11,7 +12,7 @@ import './form-alert.css';
 /*
   Connect page: two halves that lock into each other. On the click, puzzle pieces fall into the
   brown half and build a wall with six gaps, one per form field. An answer sends a copper piece
-  from the form into its gap; a sent message lights the whole wall. app/api/contact sends it. Hover or tap a piece and it jumps.
+  from the form into its gap; a sent message lights the whole wall. app/api/contact sends it. A piece jumps under the mouse, and now and then by itself.
   Reduced motion shows the finished wall, and answers simply appear in their gaps.
 */
 const EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL || 'connect@connected.group';
@@ -56,7 +57,7 @@ function startWall(half: HTMLElement, fields: (HTMLInputElement | HTMLTextAreaEl
   let pieces: Piece[] = [], raf = 0, last = 0, now = 0, seen = false, focus = -1;
   let built = calm ? -9 : Infinity, sent = Infinity, idle = 0; // built: when the pieces started to fall
   const gaps: Gap[] = GAPS.map(([c, r]) => ({c, r, path: new Path2D(), full: false, k: 0, glow: 0, locked: -9}));
-  const mouse = {x: -1, y: -1, on: false};
+  const mouse = {x: -1, y: -1, on: false}, touch = noHover();
 
   const jump = (p: Piece, speed: number) => { p.v = -u * speed; p.y = -.01; p.lean = Math.random() > .5 ? 1 : -1; };
   const hit = (x: number, y: number) => pieces.find(p => !p.y && !p.v && Math.floor(x / u) === p.c && Math.floor((y - top) / u) === p.r);
@@ -76,7 +77,7 @@ function startWall(half: HTMLElement, fields: (HTMLInputElement | HTMLTextAreaEl
 
     // now and then one jumps by itself, but not while somebody is typing
     if (now - built > 3.2 && focus < 0 && !calm && (idle -= dt) < 0) {
-      idle = 1.8;
+      idle = touch ? EVERY_TOUCH : 1.8;
       const p = pieces[Math.floor(Math.random() * pieces.length)];
       if (p && !p.y && !p.v) jump(p, 5.2);
     }
@@ -127,7 +128,7 @@ function startWall(half: HTMLElement, fields: (HTMLInputElement | HTMLTextAreaEl
   };
   const resize = () => {
     if (!half.clientWidth || !half.clientHeight) return; // hidden while the page changes
-    W = half.clientWidth; H = half.clientHeight; D = Math.min(2, devicePixelRatio || 1);
+    W = half.clientWidth; H = half.clientHeight; D = Math.min(touch ? 3 : 2, devicePixelRatio || 1);
     canvas.width = W * D; canvas.height = H * D;
     const free = H - (text.getBoundingClientRect().bottom - half.getBoundingClientRect().top) - 14;
     u = Math.max(24, Math.min(W / 7, free / 3.75)); top = H - u * 3.75; cols = Math.ceil(W / u - .01);
@@ -143,7 +144,6 @@ function startWall(half: HTMLElement, fields: (HTMLInputElement | HTMLTextAreaEl
 
   const place = (e: PointerEvent) => { const b = canvas.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
   const move = (e: PointerEvent) => { [mouse.x, mouse.y] = place(e); mouse.on = !calm && e.pointerType === 'mouse' && mouse.x >= 0 && mouse.x < W && mouse.y < H; };
-  const tap = (e: PointerEvent) => { if (calm || e.pointerType === 'mouse') return; const [x, y] = place(e), p = hit(x, y); if (p) jump(p, 7.5); };
   const still = () => { if (calm) draw(0); };
   const answer = (i: number) => { gaps[i].full = !!fields[i].value.trim() && fields[i].checkValidity(); still(); };
   const off = new AbortController(), on = {signal: off.signal};
@@ -154,7 +154,6 @@ function startWall(half: HTMLElement, fields: (HTMLInputElement | HTMLTextAreaEl
     answer(i); // the browser may have kept the answers from the last visit
   });
   addEventListener('pointermove', move, {...on, passive: true});
-  half.addEventListener('pointerdown', tap, on);
   document.addEventListener('visibilitychange', run, on);
   const ro = new ResizeObserver(resize), io = new IntersectionObserver(([e]) => { seen = e.isIntersecting; run(); });
   resize(); ro.observe(half); io.observe(half);
