@@ -41,3 +41,11 @@
   .site .header.std-menu.std-mini[data-menu] .lang { opacity: 1; visibility: visible; scale: 1; transition: scale .5s cubic-bezier(.22,1,.36,1), opacity .3s, visibility 0s; }
 }
 @media (prefers-reduced-motion: reduce) { .site .header.std-menu.std-mini nav, .site .header.std-menu.std-mini nav a, .site .header.std-menu.std-mini .lang { transition: none !important; } }
+
+/* ===== Phones: the drawing beside the links of the small menu (switch: menuRail; app/menu-rail.ts). The words move over to give it room. ===== */
+@media (max-width: 767px) {
+  .site .header.std-menu.std-mini nav[data-rail] { min-width: 208px; padding-inline-start: 50px; }
+  .site .header.std-menu.std-mini nav[data-rail] a { padding-inline: 16px; }
+  .menu-rail { position: absolute; top: 0; inset-inline-start: 0; max-width: none; pointer-events: none; }
+  [dir="rtl"] .menu-rail { transform: scaleX(-1); }
+}

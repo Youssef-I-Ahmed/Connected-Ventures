@@ -13,6 +13,7 @@ export const STANDARD = {
   oneScroll: true, // one scroll, swipe or arrow press = one scene, on every page with pinned scenes (app/one-scroll.ts). false = free scrolling
   sideExit: true, // phones, Subsidiaries: the piece that leaves goes out sideways, clear of the words. false = up, across them
   menuIcon: true, // the phone's menu button shows the same moving icon as the desktop's (it plays by itself, see EVERY_TOUCH) and turns into the X when open. false = three plain lines
+  menuRail: true, // a moving drawing beside the links of the small phone menu: one puzzle piece for each page, their joints opening and locking again every EVERY_TOUCH seconds (app/menu-rail.ts). false = links only
   footerWord: true, // the big footer name is close to Connected Group's letter size, up to 96% of the screen. false = as wide as it
 };
 
