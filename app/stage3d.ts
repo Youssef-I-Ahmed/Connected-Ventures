@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {iphoneLight} from './standard';
 
 /*
   What every 3D page shares: how the renderer is set up, and how it stays smooth on a weak graphics card.
@@ -6,7 +7,7 @@ import * as THREE from 'three';
   Phones have small screens with very fine pixels: they get the screen's own sharpness, and never go under two pixels per CSS
   pixel. (An iPhone in low power mode draws 30 frames a second whatever the page does, which used to take it down to .8.)
 */
-const SCREEN = {sharpest: 1.75, softest: .8, shadow: 1}, PHONE = {sharpest: 3, softest: 2, shadow: 2}, LATE = 23; // canvas pixels per CSS pixel; ms per frame
+const SCREEN = {sharpest: 1.75, softest: .8, shadow: 1}, PHONE = {sharpest: 3, softest: 2, shadow: 2}, IPHONE = {sharpest: 2, softest: 2, shadow: 1}, LATE = 23; // canvas pixels per CSS pixel; ms per frame
 const isPhone = () => matchMedia('(hover: none)').matches && Math.min(screen.width, screen.height) <= 500;
 let level = Infinity; // shared by the pages, so each one doesn't have to find out again
 
@@ -14,7 +15,7 @@ let level = Infinity; // shared by the pages, so each one doesn't have to find o
 export const turning = () => document.documentElement.hasAttribute('data-turn');
 
 export function createStage(canvas: HTMLCanvasElement, shadow: {light: THREE.DirectionalLight; size?: number}) {
-  const limit = isPhone() ? PHONE : SCREEN;
+  const limit = isPhone() ? iphoneLight() ? IPHONE : PHONE : SCREEN;
   const gl = new THREE.WebGLRenderer({canvas, antialias: true, alpha: true, powerPreference: 'high-performance'});
   gl.debug.checkShaderErrors = false; // the check makes the browser wait for every shader
   gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap;

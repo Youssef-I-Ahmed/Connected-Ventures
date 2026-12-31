@@ -4,7 +4,7 @@ import type {FormEvent, ReactNode} from 'react';
 import {useLang} from './lang';
 import FormAlert from './form-alert';
 import type {FormAlertState} from './form-alert';
-import {EVERY_TOUCH, noHover} from './standard';
+import {EVERY_TOUCH, iphoneLight, noHover} from './standard';
 import {edge} from './site-footer';
 import './contact-lock.css';
 import './form-alert.css';
@@ -128,7 +128,7 @@ function startWall(half: HTMLElement, fields: (HTMLInputElement | HTMLTextAreaEl
   };
   const resize = () => {
     if (!half.clientWidth || !half.clientHeight) return; // hidden while the page changes
-    W = half.clientWidth; H = half.clientHeight; D = Math.min(touch ? 3 : 2, devicePixelRatio || 1);
+    W = half.clientWidth; H = half.clientHeight; D = Math.min(touch && !iphoneLight() ? 3 : 2, devicePixelRatio || 1);
     canvas.width = W * D; canvas.height = H * D;
     const free = H - (text.getBoundingClientRect().bottom - half.getBoundingClientRect().top) - 14;
     u = Math.max(24, Math.min(W / 7, free / 3.75)); top = H - u * 3.75; cols = Math.ceil(W / u - .01);

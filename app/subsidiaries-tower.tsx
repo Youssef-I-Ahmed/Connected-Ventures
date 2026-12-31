@@ -8,7 +8,7 @@ import {COMPANY_SITES} from './company-sites';
 import {LANDSCAPE} from './landscape';
 import {useLang} from './lang';
 import {placeOf, scenes} from './one-scroll';
-import {STANDARD} from './standard';
+import {STANDARD, iphoneLight} from './standard';
 import {createStage, turning} from './stage3d';
 import './subsidiaries-tower.css';
 
@@ -81,7 +81,7 @@ function pieceShape(e: Cell) {
 
 /** The print on a piece: logo, name on one line, and what the company does. */
 async function printFace(co: Company, line: string, e: Cell, nameFont: string, textFont: string) {
-  const S = 1024, u = S / FACE, canvas = document.createElement('canvas');
+  const S = iphoneLight() ? 768 : 1024, u = S / FACE, canvas = document.createElement('canvas');
   canvas.width = canvas.height = S;
   const x = canvas.getContext('2d') as CanvasRenderingContext2D & {letterSpacing: string};
   x.fillStyle = co.color; x.fillRect(0, 0, S, S);

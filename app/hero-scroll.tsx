@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import {iphoneLight} from './standard';
 import {useEffect, useRef} from 'react';
 import {landscapeScene, portraitScene, PORTRAIT} from './hero-assembly-art';
 import {HeroHeadline, prepareHeroHeadline} from './hero-headline';
@@ -183,7 +184,7 @@ export function HeroScroll() {
         const stageWidth = sceneElement!.clientWidth;
         const stageHeight = sceneElement!.clientHeight;
         if (!stageWidth || !stageHeight) return;
-        const ratio = Math.min(devicePixelRatio || 1, Math.sqrt(MAX_CANVAS_PIXELS / (stageWidth * stageHeight)));
+        const ratio = Math.min(devicePixelRatio || 1, iphoneLight() ? 2 : Infinity, Math.sqrt(MAX_CANVAS_PIXELS / (stageWidth * stageHeight)));
         const width = Math.round(stageWidth * ratio), height = Math.round(stageHeight * ratio);
         const travel = Math.max(1, section!.offsetHeight - stageHeight);
         const progress = clamp(-bounds.top / travel);

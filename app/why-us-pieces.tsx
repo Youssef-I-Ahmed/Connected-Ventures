@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import {useLang} from './lang';
 import {placeOf, scenes} from './one-scroll';
 import {createStage, turning} from './stage3d';
+import {iphoneLight} from './standard';
 import './why-us-pieces.css';
 
 /*
@@ -138,10 +139,11 @@ function side(pts: THREE.Vector2[], x0: number, y0: number, ux: number, uy: numb
   for (let i = 5; i >= 0; i--) neck(i / 6, 1);
 }
 /** Piece geometries by their edges. Knobs change size in 10 steps, so most frames reuse one that exists. */
-function geometryCache() {
+function geometryCache(most = 220) {
   const made = new Map<string, THREE.ExtrudeGeometry>();
   const step = (v: number) => { const k = Math.round(Math.abs(v) * 10) / 10; return k < .3 ? 0 : Math.sign(v) * k; };
   return {
+    has: (edges: number[]) => made.has(edges.map(step).join()),
     get(edges: number[]) {
       const [t, r, b, l] = edges.map(step), id = [t, r, b, l].join();
       let geo = made.get(id);
@@ -153,7 +155,7 @@ function geometryCache() {
         geo.translate(0, 0, -DEPTH / 2);
       }
       made.set(id, geo);
-      if (made.size > 220) { const [old, g] = made.entries().next().value!; made.delete(old); g.dispose(); }
+      if (made.size > most) { const [old, g] = made.entries().next().value!; made.delete(old); g.dispose(); }
       return geo;
     },
     dispose() { made.forEach(g => g.dispose()); made.clear(); },
@@ -179,7 +181,7 @@ function Stage({acts, items, className, children}: {acts: Act[]; items: Item[]; 
     Object.assign(key.shadow.camera, {left: -6, right: 6, top: 6, bottom: -6});
     key.shadow.bias = -.0006; key.shadow.normalBias = .02; key.shadow.radius = 2.2; scene.add(key);
 
-    const board = new THREE.Group(), shapes = geometryCache(), built = acts.map(build), n = built.length;
+    const board = new THREE.Group(), light = iphoneLight(), shapes = geometryCache(light ? 480 : 220), built = acts.map(build), n = built.length;
     scene.add(board);
     const pieces = Array.from({length: COUNT}, () => {
       const face = new THREE.MeshLambertMaterial(), rim = new THREE.MeshLambertMaterial();
@@ -220,6 +222,19 @@ function Stage({acts, items, className, children}: {acts: Act[]; items: Item[]; 
       if (ready) { gl.render(scene, camera); drawn = true; }
     };
 
+    // iPhones: while an arrangement rests, the pieces of the moves to its neighbours are made ready one by one, so none is built during a move
+    let warming = 0;
+    const warm = () => {
+      clearTimeout(warming); if (!light || !ready) return;
+      const i = Math.min(n - 1, Math.floor(Math.max(0, cur) * n)), todo: number[][] = [];
+      for (const j of [i, i - 1]) if (built[j] && built[j + 1]) pieces.forEach((_, k) => {
+        const A = pose(built[j], k, 0, dir).edges, B = pose(built[j + 1], k, 1, dir).edges;
+        for (let s = 0; s <= 20; s++) { const e = A.map((v, d) => mix(v, B[d], s / 20)); if (!shapes.has(e)) todo.push(e); }
+      });
+      const next = () => { const e = todo.pop(); if (!e || gone) return; if (!shapes.has(e)) shapes.get(e); warming = window.setTimeout(next); };
+      warming = window.setTimeout(next, 200);
+    };
+
     const target = () => { const r = sec.getBoundingClientRect(); return calm ? 1 : clamp(-r.top / Math.max(1, r.height - innerHeight)); };
     const near = () => { const r = sec.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; };
     const loop = (now: number) => {
@@ -229,7 +244,7 @@ function Stage({acts, items, className, children}: {acts: Act[]; items: Item[]; 
       const at = target(); cur = cur < 0 ? at : cur + (at - cur) * .16; if (Math.abs(at - cur) < 4e-4) cur = at;
       tilt.x += (mouse.x - tilt.x) * .08; tilt.y += (mouse.y - tilt.y) * .08;
       draw(cur);
-      if (cur !== at || Math.abs(mouse.x - tilt.x) + Math.abs(mouse.y - tilt.y) > .004) kick();
+      if (cur !== at || Math.abs(mouse.x - tilt.x) + Math.abs(mouse.y - tilt.y) > .004) { clearTimeout(warming); kick(); } else warm();
     };
     const kick = () => { if (!raf && near()) raf = requestAnimationFrame(loop); };
     const resize = () => {
@@ -253,7 +268,7 @@ function Stage({acts, items, className, children}: {acts: Act[]; items: Item[]; 
     // one stop for each arrangement, while it is locked
     const noScenes = scenes(sec, () => calm ? [] : built.map((_, i) => ({y: placeOf(sec, i === n - 1 ? 1 : (i + .5) / n), t: 1.4})));
     return () => {
-      noScenes(); gone = true; cancelAnimationFrame(raf); ro.disconnect(); removeEventListener('scroll', kick); removeEventListener('pointermove', move);
+      noScenes(); gone = true; clearTimeout(warming); cancelAnimationFrame(raf); ro.disconnect(); removeEventListener('scroll', kick); removeEventListener('pointermove', move);
       shapes.dispose(); pieces.forEach(({face, rim}) => { face.dispose(); rim.dispose(); });
       [slab, rims, haze, line].forEach(x => x.dispose()); view3d.dispose();
     };

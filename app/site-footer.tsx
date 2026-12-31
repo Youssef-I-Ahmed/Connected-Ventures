@@ -5,7 +5,7 @@ import type {CSSProperties, ReactNode} from 'react';
 import {Alexandria, Inter} from 'next/font/google';
 import {COMPANY_SITES} from './company-sites';
 import {useLang} from './lang';
-import {EVERY_TOUCH, STANDARD, noHover} from './standard';
+import {EVERY_TOUCH, STANDARD, iphoneLight, noHover} from './standard';
 import './site-footer.css';
 
 // Footer built to SITE-STANDARDS.md sections 5 to 9. The page lifts off it like a
@@ -77,7 +77,7 @@ function startWordmark(footer: HTMLElement) {
   const build = () => {
     const r = label.getBoundingClientRect(), b = box.getBoundingClientRect();
     if (!r.width) return;
-    D = Math.min(touch ? 3 : 2, devicePixelRatio || 1);
+    D = Math.min(touch && !iphoneLight() ? 3 : 2, devicePixelRatio || 1);
     W = r.width; H = r.height; pad = Math.ceil(H * .14);
     canvas.width = Math.ceil((W + pad * 2) * D);
     canvas.height = Math.ceil((H + pad * 2) * D);
