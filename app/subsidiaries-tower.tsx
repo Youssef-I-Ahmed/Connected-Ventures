@@ -203,8 +203,8 @@ export function SubsidiariesTower() {
       if (turning() && drawn) { kick(); return; }
       const box = sec.getBoundingClientRect();
       if (box.bottom < 0 && cur === 1) return; // under the footer
-      drawn = meshes.length > 0; view3d.pace(now);
-      const to = target(); cur = cur < 0 ? to : cur + (to - cur) * .16; if (Math.abs(to - cur) < 2e-4) cur = to;
+      drawn = meshes.length > 0; const share = view3d.pace(now);
+      const to = target(); cur = cur < 0 ? to : cur + (to - cur) * share; if (Math.abs(to - cur) < 2e-4) cur = to;
       tilt.x += (mouse.x - tilt.x) * .08; tilt.y += (mouse.y - tilt.y) * .08;
       draw(cur);
       if (cur !== to || Math.abs(mouse.x - tilt.x) + Math.abs(mouse.y - tilt.y) > .004) kick();

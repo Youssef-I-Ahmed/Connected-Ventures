@@ -19,6 +19,7 @@ export function scenes(sec: HTMLElement, stops: () => Stop[]) {
   return () => { if (sources.get(sec) === stops) sources.delete(sec); };
 }
 
+const CLEAR = 24; // px of page kept under the screen at the last scene, so nothing of the footer shows before it is done
 const SWIPE = 14; // px a finger travels before it counts
 const ease = (t: number) => t < .5 ? 2 * t * t : 1 - 2 * (1 - t) ** 2;
 
@@ -31,7 +32,8 @@ export function startOneScroll() {
   const list = () => {
     const end = max(), own = [...sources.values()].flatMap(f => f());
     if (!own.length) return [];
-    const all = [{y: 0, t: 1}, ...own].map(s => ({...s, y: Math.round(Math.min(end, Math.max(0, s.y)))})).sort((a, b) => a.y - b.y);
+    const main = document.querySelector('main')!, done = Math.min(end, topOf(main) + main.offsetHeight - innerHeight - CLEAR); // the page's end
+    const all = [{y: 0, t: 1}, ...own].map(s => ({...s, y: Math.round(Math.max(0, Math.min(done, s.y)))})).sort((a, b) => a.y - b.y);
     // down to the footer; a footer taller than the screen takes more than one
     for (let y = all[all.length - 1].y; y < end;) all.push({y: y = Math.round(end - y > innerHeight * 1.02 ? y + innerHeight * .85 : end), t: .9});
     return all.filter((s, i) => !i || s.y - all[i - 1].y > 48 || s.y === end);

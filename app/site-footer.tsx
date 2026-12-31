@@ -207,16 +207,19 @@ export function SiteFooter() {
 
   useEffect(() => {
     const footer = root.current!, svg = knobs.current!;
-    const fit = () => { footer.classList.toggle('cgf--tall', footer.offsetHeight > innerHeight); drawKnobs(svg); };
+    const fit = () => { lift(); footer.classList.toggle('cgf--tall', footer.offsetHeight > innerHeight); drawKnobs(svg); };
     const ro = new ResizeObserver(fit);
     ro.observe(footer);
     // the footer stays mounted between pages; a new page changes the size of main, and maybe its colours
     const main = footer.parentElement?.querySelector('main');
     if (main) ro.observe(main);
     addEventListener('resize', fit);
+    // the page's round corners are there only once it lifts: before that they would show the footer behind them
+    const lift = () => main?.classList.toggle('is-lifted', main.getBoundingClientRect().bottom < innerHeight - 1);
+    addEventListener('scroll', lift, {passive: true}); lift();
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const stop = calm ? undefined : startWordmark(footer);
-    return () => { ro.disconnect(); removeEventListener('resize', fit); stop?.(); };
+    return () => { ro.disconnect(); removeEventListener('resize', fit); removeEventListener('scroll', lift); stop?.(); };
   }, []);
 
   const toTop = () => scrollTo({top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
