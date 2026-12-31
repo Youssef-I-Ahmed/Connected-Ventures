@@ -5,7 +5,7 @@ import type {CSSProperties, ReactNode} from 'react';
 import {Alexandria, Inter} from 'next/font/google';
 import {COMPANY_SITES} from './company-sites';
 import {useLang} from './lang';
-import {STANDARD} from './standard';
+import {EVERY_TOUCH, STANDARD, noHover} from './standard';
 import './site-footer.css';
 
 // Footer built to SITE-STANDARDS.md sections 5 to 9. The page lifts off it like a
@@ -30,7 +30,7 @@ const SOCIAL: {name: string; href: string; icon: ReactNode}[] = [
 
 const WORD = 'CONNECTED VENTURES';
 const TONES = ['#8a7b74', '#33201a']; // the logo's two browns: solid at rest, second tone on hover
-const CYCLE = 8, SWEEP = 3; // seconds, standards section 9
+const SWEEP = 2; // seconds the effect takes to cross the word on a touch screen, out of every EVERY_TOUCH
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 
 /** One edge of a piece with a round knob, like the ones in the logo. s: 1 out, -1 in, 0 flat. */
@@ -56,7 +56,7 @@ function startWordmark(footer: HTMLElement) {
   const label = box.querySelector<HTMLElement>('p')!;
   const canvas = box.querySelector('canvas')!;
   const g = canvas.getContext('2d')!;
-  const touch = matchMedia('(hover: none)').matches;
+  const touch = noHover();
   let pieces: Piece[] = [], whole: HTMLCanvasElement | null = null;
   let D = 1, W = 0, H = 0, pad = 0, raf = 0, last = 0, started = 0, visible = false, dead = false;
   const mouse = {x: 0, y: 0, on: false};
@@ -77,7 +77,7 @@ function startWordmark(footer: HTMLElement) {
   const build = () => {
     const r = label.getBoundingClientRect(), b = box.getBoundingClientRect();
     if (!r.width) return;
-    D = Math.min(2, devicePixelRatio || 1);
+    D = Math.min(touch ? 3 : 2, devicePixelRatio || 1);
     W = r.width; H = r.height; pad = Math.ceil(H * .14);
     canvas.width = Math.ceil((W + pad * 2) * D);
     canvas.height = Math.ceil((H + pad * 2) * D);
@@ -126,8 +126,8 @@ function startWordmark(footer: HTMLElement) {
     const dt = clamp((now - last) / 16.7, 0, 2);
     last = now;
     let {x, y, on} = mouse, busy = on;
-    if (touch) { // no hover here, so the effect plays by itself every 8 seconds
-      const t = ((now - started) / 1000) % CYCLE;
+    if (touch) { // no hover here, so the effect plays by itself
+      const t = ((now - started) / 1000) % EVERY_TOUCH;
       on = t < SWEEP;
       x = pad + W * (t / SWEEP * 1.1 - .05);
       y = pad + H * (.5 + .25 * Math.sin(t * 5));

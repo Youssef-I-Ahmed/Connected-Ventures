@@ -11,7 +11,7 @@
 /* ---------- Active tab: a soft pill behind the word, 33 high with 14 each side; hover scales ---------- */
 .site .header.std-tab nav a{position:relative;isolation:isolate;transition:scale .3s cubic-bezier(.34,1.56,.64,1)}
 .site .header.std-tab nav :is(a:hover,a[aria-current=page]){color:inherit;text-decoration:none}
-.site .header.std-tab nav a:hover{scale:1.1}
+@media(hover:hover){.site .header.std-tab nav a:hover{scale:1.1}}
 .site .header.std-tab nav a[aria-current=page]::before{content:"";position:absolute;z-index:-1;inset:calc(-9 * var(--hu)) calc(-14 * var(--hu));border-radius:999px;background:rgb(51 32 26/.16)}
 .site.page-about .header.std-tab:not([data-solid]) nav a[aria-current=page]::before{background:rgb(235 230 225/.2)} /* over the dark story */
 
@@ -19,6 +19,10 @@
 .site .header.std-hide{position:fixed;pointer-events:none;transition:transform .5s cubic-bezier(.2,.8,.2,1)}
 .site .header.std-hide>*{pointer-events:auto}
 .site .header.std-hide[data-away]{transform:translateY(-105%)}
+/* phones (switch: menuStays): the button stays in its corner and only the logo leaves */
+.site .header.std-stay[data-away]{transform:none}
+.site .header.std-stay>a{transition:transform .5s cubic-bezier(.2,.8,.2,1),visibility 0s}
+.site .header.std-stay[data-away]>a{transform:translateY(calc(-100% - 60px));visibility:hidden;transition:transform .5s cubic-bezier(.2,.8,.2,1),visibility 0s .5s}
 /* back in the middle of a page the nav takes a paper backdrop. Nothing is ever drawn behind the logo: it is white over a dark
    section (data-light, set in app/site.tsx) and brown elsewhere */
 .site .header.std-hide nav{transition:background-color .35s,color .35s}
@@ -46,7 +50,7 @@
 .site .header.std-menu[data-menu][data-menu]:not(.std-mini) .logo{filter:none}
 html:has(.std-menu[data-menu]){overflow:hidden}
 }
-@media(prefers-reduced-motion:reduce){.site .header.std-hide,.site .header.std-menu:not(.std-mini) nav,.site .header.std-menu:not(.std-mini) nav a{transition:none!important}}
+@media(prefers-reduced-motion:reduce){.site .header.std-hide,.site .header.std-stay>a,.site .header.std-menu:not(.std-mini) nav,.site .header.std-menu:not(.std-mini) nav a{transition:none!important}}
 
 /* a solid nav has nothing to blur, and blurring a moving page costs a lot of drawing */
 @media(min-width:768px){.site .header.std-hide[data-solid] nav{backdrop-filter:none;-webkit-backdrop-filter:none}}

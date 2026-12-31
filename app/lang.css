@@ -4,7 +4,7 @@
 .lang-phone{display:none}
 .site .header .lang{--hu:min(100vw / 1280,max(.9px,min(1.2px,100vh / 812)));position:absolute;z-index:2;inset-inline-end:calc(40 * var(--hu));top:calc(43.5 * var(--hu))}
 .lang a{padding:calc(10 * var(--hu)) calc(16 * var(--hu));font-size:calc(12 * var(--hu));line-height:1;background:rgb(255 255 255/.35);-webkit-backdrop-filter:blur(35px);backdrop-filter:blur(35px);color:#15100e}
-.lang a:hover{scale:1.1}
+@media(hover:hover){.lang a:hover{scale:1.1}}
 .site.page-about .header:not([data-folded]) .lang a{background:#ffffff14;color:var(--paper)}
 /* folded: it waits under the round button (app/nav-fold.ts) */
 .site .header.std-hide[data-folds] .lang{transition:translate .5s var(--fold-out),scale .5s var(--fold-out),opacity .3s,visibility 0s}

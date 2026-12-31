@@ -3,20 +3,24 @@ import * as THREE from 'three';
 /*
   What every 3D page shares: how the renderer is set up, and how it stays smooth on a weak graphics card.
   The picture starts sharp; if frames come late its resolution steps down, and the next page starts from there.
+  Phones have small screens with very fine pixels: they get the screen's own sharpness, and never go under two pixels per CSS
+  pixel. (An iPhone in low power mode draws 30 frames a second whatever the page does, which used to take it down to .8.)
 */
-const SHARPEST = 1.75, SOFTEST = .8, LATE = 23; // canvas pixels per CSS pixel; ms per frame
+const SCREEN = {sharpest: 1.75, softest: .8, shadow: 1}, PHONE = {sharpest: 3, softest: 2, shadow: 2}, LATE = 23; // canvas pixels per CSS pixel; ms per frame
+const isPhone = () => matchMedia('(hover: none)').matches && Math.min(screen.width, screen.height) <= 500;
 let level = Infinity; // shared by the pages, so each one doesn't have to find out again
 
 /** True while a page is turning (app/page-turn.tsx): draw one picture, then wait. */
 export const turning = () => document.documentElement.hasAttribute('data-turn');
 
 export function createStage(canvas: HTMLCanvasElement, shadow: {light: THREE.DirectionalLight; size?: number}) {
+  const limit = isPhone() ? PHONE : SCREEN;
   const gl = new THREE.WebGLRenderer({canvas, antialias: true, alpha: true, powerPreference: 'high-performance'});
   gl.debug.checkShaderErrors = false; // the check makes the browser wait for every shader
   gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap;
-  shadow.light.castShadow = true; shadow.light.shadow.mapSize.setScalar(shadow.size ?? 1024);
-  const top = Math.min(SHARPEST, devicePixelRatio || 1);
-  gl.setPixelRatio(Math.min(top, level));
+  shadow.light.castShadow = true; shadow.light.shadow.mapSize.setScalar((shadow.size ?? 1024) * limit.shadow);
+  const top = Math.min(limit.sharpest, devicePixelRatio || 1), floor = Math.min(limit.softest, top);
+  gl.setPixelRatio(Math.max(floor, Math.min(top, level)));
 
   let last = 0, times: number[] = [], gone = false;
   return {
@@ -28,7 +32,7 @@ export function createStage(canvas: HTMLCanvasElement, shadow: {light: THREE.Dir
       times.push(ms);
       if (times.length < 16) return;
       const typical = times.sort((a, b) => a - b)[8], ratio = gl.getPixelRatio(); times = [];
-      if (typical > LATE && ratio > SOFTEST) { level = Math.max(SOFTEST, ratio * (typical > 40 ? .7 : .85)); gl.setPixelRatio(level); }
+      if (typical > LATE && ratio > floor) { level = Math.max(floor, ratio * (typical > 40 ? .7 : .85)); gl.setPixelRatio(level); }
     },
     /** Shaders are prepared without blocking the page. (three's own compileAsync throws if the page is left meanwhile.) */
     async ready(scene: THREE.Scene, camera: THREE.Camera) {

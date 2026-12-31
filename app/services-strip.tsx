@@ -4,12 +4,13 @@ import type {CSSProperties} from 'react';
 import {useLang} from './lang';
 import {liftInTurn} from './lift';
 import {LANDSCAPE, useLandscape} from './landscape';
+import {placeOf, scenes} from './one-scroll';
 import {piecePath} from './puzzle';
 import './services-strip.css';
 
 // "Services", on Home and at the top of the Services page: the section pins and the five puzzle pieces fly in one after
 // another, each locking into the one before it. The newest locked piece turns brown.
-// A locked piece under the mouse lifts out and takes the brown; every 8 seconds one does it by itself (lift.ts).
+// A locked piece under the mouse lifts out and takes the brown; every few seconds one does it by itself (lift.ts).
 // Numbers tuned by Yousef in _site-proposals/services-idea2-lab.html.
 const TUNE = {
   ratio: 1.4,      // piece height / width
@@ -103,7 +104,13 @@ export function ServicesStrip({as: Title = 'h2'}: {as?: 'h1' | 'h2'}) {
     motion.addEventListener('change', reset);
     phone.addEventListener('change', onScroll);
     reset();
-    return () => { lift.stop(); io.disconnect(); cancelAnimationFrame(raf); removeEventListener('scroll', onScroll); removeEventListener('resize', onScroll); motion.removeEventListener('change', reset); phone.removeEventListener('change', onScroll); };
+    // one stop for each piece, just as it has locked
+    const noScenes = scenes(sec, () => {
+      if (!motion.matches) return [];
+      const T = phone.matches ? PHONE : TUNE;
+      return pcs.map((_, i) => ({y: placeOf(sec, (i + T.stagger) / (n - 1 + T.stagger) * (1 - T.hold), stick.offsetHeight), t: i ? .85 : 1.3}));
+    });
+    return () => { noScenes(); lift.stop(); io.disconnect(); cancelAnimationFrame(raf); removeEventListener('scroll', onScroll); removeEventListener('resize', onScroll); motion.removeEventListener('change', reset); phone.removeEventListener('change', onScroll); };
   }, [dir]);
 
   return (

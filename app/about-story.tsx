@@ -1,7 +1,9 @@
 'use client';
 import {useEffect, useRef} from 'react';
 import * as THREE from 'three';
-import {EVERY, OUT} from './lift';
+import {OUT} from './lift';
+import {placeOf, scenes} from './one-scroll';
+import {every, noHover} from './standard';
 import {useLandscape} from './landscape';
 import {piecePath, gridEdges} from './puzzle';
 import {createStage, turning} from './stage3d';
@@ -13,7 +15,7 @@ import {canvasFont, loadFont, useLang} from './lang';
   infinity printed across it. Load: pieces fly in and lock. Scroll: the board
   comes to the middle and splits in two, each half turns over (Mission on one
   back, Vision on the other), then the halves lock into one board.
-  Locked, the half under the mouse lifts out, and every EVERY seconds one does it by itself.
+  Locked, the half under the mouse lifts out, and every few seconds (every() in standard.ts) one does it by itself.
   On a phone held sideways the board is 6x2, so each half is wide enough for its text.
   In Arabic the stage is mirrored (dir), so Mission is the right half; the picture on the board is not.
   All copy is in copy.ts.
@@ -66,6 +68,7 @@ export function AboutStory() {
     const A = q('.s-about')!, Mi = q('.s-mission'), V = q('.s-vision');
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches, M = reduce ? 0 : 1;
     const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
+    const EVERY = every(), touch = noHover();
     const COLS = low ? 6 : 4, ROWS = low ? 2 : 3, HALF = COLS / 2;
     let raf = 0, dead = false;
 
@@ -146,7 +149,7 @@ export function AboutStory() {
     };
     const ro = new ResizeObserver(resize); ro.observe(box); ro.observe(A); resize();
     const ndc = new THREE.Vector2(9, 9), tgt = {x: 0, y: 0}, sm = {x: 0, y: 0}, vl = {x: 0, y: 0}, ray = new THREE.Raycaster();
-    const move = (e: PointerEvent) => { ndc.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); tgt.x = ndc.x; tgt.y = ndc.y; };
+    const move = (e: PointerEvent) => { if (touch) return; ndc.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); tgt.x = ndc.x; tgt.y = ndc.y; };
     const leave = () => { ndc.set(9, 9); };
     addEventListener('pointermove', move); document.documentElement.addEventListener('pointerleave', leave);
 
@@ -186,7 +189,7 @@ export function AboutStory() {
       S.fx = mix(REST.fx, 0, mid); S.fy = mix(REST.fy, 0, mid); S.calm = mid;
       S.gap = mid * (1 - lock) * (low || mob ? .12 : .2); S.flip0 = f0; S.flip1 = f1; S.tight = mid;
       S.glow = seg(p, .81, .83) * (1 - seg(p, .84, .92)) * .6;
-      show(A, 1, seg(p, .05, .15)); show(Mi, seg(p, .42, .54), 0); show(V, seg(p, .66, .78), 0);
+      show(A, 1, seg(p, .05, .15)); show(Mi, seg(p, .37, .48), 0); show(V, seg(p, .66, .78), 0);
     };
 
     const scrollP = () => { const r = hero.getBoundingClientRect(); return c01(-r.top / Math.max(1, r.height - innerHeight)); };
@@ -250,9 +253,11 @@ export function AboutStory() {
       renderer.render(scene, camera);
       if (A && t < 2.4 && p < .02) show(A, M ? c01((t - .5) / 1.3) : 1, 0);
     };
+    // Mission with its text in, then Vision with the two halves locked
+    const noScenes = scenes(hero, () => [{y: placeOf(hero, .49), t: 2}, {y: placeOf(hero, .95), t: 2}]);
     raf = requestAnimationFrame(frame);
     return () => {
-      dead = true; cancelAnimationFrame(raf); ro.disconnect(); removeEventListener('pointermove', move); document.documentElement.removeEventListener('pointerleave', leave);
+      dead = true; noScenes(); cancelAnimationFrame(raf); ro.disconnect(); removeEventListener('pointermove', move); document.documentElement.removeEventListener('pointerleave', leave);
       pieces.forEach(q => { q.m.geometry.dispose(); q.top.dispose(); q.back.dispose(); }); sideOf.forEach(x => x.dispose());
       tex.dispose(); view3d.dispose();
     };

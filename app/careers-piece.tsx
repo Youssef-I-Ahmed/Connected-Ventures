@@ -3,16 +3,17 @@ import {useEffect, useRef} from 'react';
 import * as THREE from 'three';
 import {canvasFont, loadFont, useLang} from './lang';
 import {createStage, turning} from './stage3d';
+import {every, noHover} from './standard';
 import './careers-piece.css';
 
 /*
   Careers page: a 3x3 puzzle whose one copper piece is "YOU". The page opens with the piece out;
-  it locks in, and then every EVERY seconds it lifts out of the board and drops back into place.
+  it locks in, and then every few seconds (every() in standard.ts) it lifts out of the board and drops back into place.
   Same knob, material and light as subsidiaries-tower.tsx. Reduced motion shows the finished
   board; without WebGL there is only the text.
 */
-const EVERY = 8;                         // seconds from one lift to the next
-const UP = 1.1, HOLD = 1, DOWN = .9;     // seconds: out, waiting in the air, back in
+type Beat = {EVERY: number; UP: number; HOLD: number; DOWN: number}; // seconds: from one lift to the next; out, waiting in the air, back in
+const SLOW = {UP: 1.1, HOLD: 1, DOWN: .9}, QUICK = {UP: .8, HOLD: .5, DOWN: .7}; // QUICK: touch screens, where it comes round sooner and still rests
 const TAB = .25, DEPTH = .28, YOU = 5;   // YOU: right column, middle row. Arabic shows the whole board mirrored
 const LINEN = '#cbbcae', COPPER = '#a06a47', PAPER = '#ebe6e1';
 /** [top, right, bottom, left] of the nine pieces: 1 knob, -1 socket, 0 flat */
@@ -24,7 +25,7 @@ const smooth = (t: number) => t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
 const drop = (t: number) => t * t * (3 - 2 * t) * t; // gathers speed, so the lock reads as a click
 
 /** How far out the piece is (1 out, 0 locked) and how hard the board feels the click, t seconds after it opens */
-function beat(t: number) {
+function beat(t: number, {EVERY, UP, HOLD, DOWN}: Beat) {
   const s = t < HOLD + DOWN ? t + UP : (t - HOLD - DOWN) % EVERY - (EVERY - UP - HOLD - DOWN);
   const out = s < 0 ? 0 : s < UP ? smooth(s / UP) : s < UP + HOLD ? 1 : 1 - drop(clamp((s - UP - HOLD) / DOWN));
   const since = (t - HOLD - DOWN) % EVERY;
@@ -62,6 +63,7 @@ export function CareersPiece() {
 
   useEffect(() => {
     const sec = root.current!, slot = sec.querySelector<HTMLElement>('.cp-slot')!, canvas = sec.querySelector('canvas')!;
+    const tempo = {EVERY: every(), ...(noHover() ? QUICK : SLOW)};
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const key = new THREE.DirectionalLight('#fff6ec', 1.75);
     let view3d: ReturnType<typeof createStage>;
@@ -102,7 +104,7 @@ export function CareersPiece() {
 
     const draw = () => {
       if (!ready) return;
-      const {out, knock} = calm ? {out: 0, knock: 0} : beat(clock);
+      const {out, knock} = calm ? {out: 0, knock: 0} : beat(clock, tempo);
       board.rotation.set(-.16 + tilt.y * .12 + knock * .012, (-.4 + knock * .022) * dir + tilt.x * .2, .03 * dir);
       you.position.set((1 + out * .42) * dir + tilt.x * out * .4, out * .12 - tilt.y * out * .3, out * 1.5);
       you.rotation.set(out * .22, out * .12 * dir, out * -.23 * dir);
@@ -115,7 +117,7 @@ export function CareersPiece() {
       if (!turning()) clock += dt;
       tilt.x += (mouse.x - tilt.x) * .08; tilt.y += (mouse.y - tilt.y) * .08;
       // between two lifts nothing moves, so nothing is drawn
-      const {out, knock} = beat(clock), state = [out, knock, tilt.x, tilt.y].map(v => v.toFixed(3)).join();
+      const {out, knock} = beat(clock, tempo), state = [out, knock, tilt.x, tilt.y].map(v => v.toFixed(3)).join();
       if (state === still) return;
       still = state; view3d.pace(now); draw();
     };
