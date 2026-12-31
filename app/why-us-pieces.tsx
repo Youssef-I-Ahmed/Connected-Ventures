@@ -225,8 +225,8 @@ function Stage({acts, items, className, children}: {acts: Act[]; items: Item[]; 
     const loop = (now: number) => {
       raf = 0;
       if (turning() && drawn) { kick(); return; }
-      view3d.pace(now);
-      const at = target(); cur = cur < 0 ? at : cur + (at - cur) * .16; if (Math.abs(at - cur) < 4e-4) cur = at;
+      const share = view3d.pace(now);
+      const at = target(); cur = cur < 0 ? at : cur + (at - cur) * share; if (Math.abs(at - cur) < 4e-4) cur = at;
       tilt.x += (mouse.x - tilt.x) * .08; tilt.y += (mouse.y - tilt.y) * .08;
       draw(cur);
       if (cur !== at || Math.abs(mouse.x - tilt.x) + Math.abs(mouse.y - tilt.y) > .004) kick();

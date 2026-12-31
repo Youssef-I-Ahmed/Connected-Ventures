@@ -53,7 +53,8 @@
 
 /* reveal: the page lifts off a footer that stays put */
 @media (min-height:560px){
-  .site>main{position:relative;z-index:1;background-color:var(--page-bg);border-radius:0 0 28px 28px;box-shadow:0 30px 50px -20px rgba(51,32,26,.24);overflow:clip}
+  .site>main{position:relative;z-index:1;background-color:var(--page-bg);transition:border-radius .3s;box-shadow:0 30px 50px -20px rgba(51,32,26,.24);overflow:clip}
+  .site>main.is-lifted{border-radius:0 0 28px 28px}
   .ft{position:sticky;bottom:0;z-index:0;box-shadow:0 -30px 0 var(--bg)}
   .ft.cgf--tall{position:relative}
 }

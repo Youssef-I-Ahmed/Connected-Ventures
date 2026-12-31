@@ -25,14 +25,16 @@ export function createStage(canvas: HTMLCanvasElement, shadow: {light: THREE.Dir
   let last = 0, times: number[] = [], gone = false;
   return {
     gl,
-    /** Call before drawing a frame that directly follows another one. */
+    /** Call before drawing a frame that directly follows another one. Returns how much of the way to the scroll the picture goes
+        in this frame: by the clock, so on a slow computer the scene still ends with the scroll and not after the footer is there. */
     pace(now: number) {
-      const ms = now - last; last = now;
-      if (ms > 600) { times = []; return; } // the first frame after a rest
+      const ms = now - last, share = ms > 600 ? .16 : 1 - .84 ** (ms / 16.7); last = now;
+      if (ms > 600) { times = []; return share; } // the first frame after a rest
       times.push(ms);
-      if (times.length < 16) return;
+      if (times.length < 16) return share;
       const typical = times.sort((a, b) => a - b)[8], ratio = gl.getPixelRatio(); times = [];
       if (typical > LATE && ratio > floor) { level = Math.max(floor, ratio * (typical > 40 ? .7 : .85)); gl.setPixelRatio(level); }
+      return share;
     },
     /** Shaders are prepared without blocking the page. (three's own compileAsync throws if the page is left meanwhile.) */
     async ready(scene: THREE.Scene, camera: THREE.Camera) {
